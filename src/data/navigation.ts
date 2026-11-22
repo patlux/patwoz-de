@@ -2,12 +2,7 @@ import type { Language, Localized } from './i18n'
 import { withLocale } from './i18n'
 
 export type NavIcon =
-  | 'user'
-  | 'briefcase'
-  | 'sparkles'
-  | 'pen'
-  | 'hammer'
-  | 'wrench'
+  'user' | 'briefcase' | 'sparkles' | 'pen' | 'hammer' | 'wrench'
 
 export type NavItem = {
   label: Localized
