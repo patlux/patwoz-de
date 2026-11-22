@@ -15,9 +15,27 @@ export function withLocale(lang: Language, path: string): string {
   return path === '/' ? '/de' : `/de${path}`
 }
 
-export function switchLocalePath(pathname: string): string {
-  if (isGermanPath(pathname)) {
-    return pathname === '/de' ? '/' : pathname.replace(/^\/de\//, '/')
+/** Pages whose slug differs between the languages, as [English, German]. */
+const translatedPaths = [['/privacy', '/de/datenschutz']] as const
+
+function switchLocalePrefix(path: string): string {
+  if (isGermanPath(path)) {
+    return path === '/de' ? '/' : path.replace(/^\/de\//, '/')
   }
-  return pathname === '/' ? '/de' : `/de${pathname}`
+  return path === '/' ? '/de' : `/de${path}`
+}
+
+function translatedPath(path: string): string | undefined {
+  for (const [en, de] of translatedPaths) {
+    if (path === en) return de
+    if (path === de) return en
+  }
+  return undefined
+}
+
+export function switchLocalePath(pathname: string): string {
+  const trailingSlash = pathname.length > 1 && pathname.endsWith('/')
+  const path = trailingSlash ? pathname.slice(0, -1) : pathname
+  const other = translatedPath(path) ?? switchLocalePrefix(path)
+  return trailingSlash && other !== '/' ? `${other}/` : other
 }

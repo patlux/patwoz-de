@@ -4,6 +4,7 @@ import '@fontsource-variable/inter'
 import '../styles/global.css'
 import meImage from '~/assets/images/me.jpg'
 import SplashIntro from '~/components/SplashIntro.astro'
+import { isGermanPath, switchLocalePath } from '~/data/i18n'
 import { navigation } from '~/data/navigation'
 import pageTransitionsScript from '~/scripts/page-transitions.js?raw'
 
@@ -27,20 +28,13 @@ const {
 } = Astro.props
 
 const currentPath = Astro.url.pathname
-const isGermanPath = currentPath.startsWith('/de')
-const language = lang || (isGermanPath ? 'de' : 'en')
+const isGerman = isGermanPath(currentPath)
+const language = lang || (isGerman ? 'de' : 'en')
 const canonicalURL = new URL(currentPath, Astro.site)
 const siteUrl = Astro.site?.toString() || 'https://patwoz.dev'
-const dePath = isGermanPath
-  ? currentPath
-  : currentPath === '/'
-    ? '/de'
-    : `/de${currentPath}`
-const enPath = isGermanPath
-  ? currentPath === '/de'
-    ? '/'
-    : currentPath.replace(/^\/de\//, '/')
-  : currentPath
+const otherPath = switchLocalePath(currentPath)
+const dePath = isGerman ? currentPath : otherPath
+const enPath = isGerman ? otherPath : currentPath
 const alternateEn = new URL(enPath, siteUrl).toString()
 const alternateDe = new URL(dePath, siteUrl).toString()
 const schema = [
@@ -131,7 +125,7 @@ const optimizedMe = await getImage({
     <link rel="alternate" hreflang="en" href={alternateEn} />
     <link rel="alternate" hreflang="de" href={alternateDe} />
     <link rel="alternate" hreflang="x-default" href={alternateEn} />
-    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
 
     <title>{title}</title>
     <meta name="description" content={description} />

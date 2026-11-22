@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /imprint
 
-Sitemap: https://patwoz.dev/sitemap.xml
+Sitemap: https://patwoz.dev/sitemap-index.xml

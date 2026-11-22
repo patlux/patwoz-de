@@ -93,6 +93,25 @@ test('Should render the header capsule with theme toggle and language segment', 
   }
 })
 
+test('Should link the privacy pages to each other across languages', async () => {
+  for (const [path, otherPath, other] of [
+    ['/privacy', '/de/datenschutz', 'de'],
+    ['/de/datenschutz', '/privacy', 'en'],
+  ]) {
+    const res = await fetch(`${baseUrl}${path}`)
+    expect(res.status).toBe(200)
+
+    const html = await res.text()
+    expect(html).toMatch(
+      new RegExp(`href="${otherPath}"[^>]*hreflang="${other}"`),
+    )
+    expect(html).toContain(
+      `hreflang="${other}" href="https://patwoz.dev${otherPath}"`,
+    )
+    expect(html).toContain('rel="sitemap" href="/sitemap-index.xml"')
+  }
+})
+
 test('Should open piparo.party work pages', async () => {
   for (const path of ['/work/piparo-party', '/de/work/piparo-party']) {
     const res = await fetch(`${baseUrl}${path}`)
