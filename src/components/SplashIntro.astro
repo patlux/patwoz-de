@@ -11,7 +11,9 @@
  *   1.40 s       done, overlay removed
  *
  * Every phase is CSS-timed so the page always appears, even without JS. JS adds
- * the hand-over to the header mark and the skip (tap, key, wheel, touch).
+ * the hand-over to the header mark and the skip (tap, key, wheel, touch). With
+ * JS, the swap from signature to header mark happens when the flight ends, not
+ * on the CSS timers, and the flight starts on the clock of the CSS animations.
  * Reduced motion only cross-fades. Plays once per session (sessionStorage).
  */
 import LogoSvg from '~/assets/images/patwoz-logo.svg?raw'
@@ -33,9 +35,40 @@ import LogoSvg from '~/assets/images/patwoz-logo.svg?raw'
     document.documentElement.classList.add('intro-done')
   }
 
+  function cssAnimation(element: Element, name: string) {
+    return element
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation && animation.animationName === name,
+      )
+  }
+
+  /**
+   * The page column rises into place while the signature flies, so measure
+   * the header mark where it rests, not where the rise currently has it.
+   */
+  function restingRect(target: HTMLElement): DOMRect {
+    const rect = target.getBoundingClientRect()
+    const column = target.closest('[data-site-column]')
+    if (!(column instanceof HTMLElement)) return rect
+    const { transform } = getComputedStyle(column)
+    if (transform === 'none') return rect
+    const { m41, m42 } = new DOMMatrixReadOnly(transform)
+    return new DOMRect(rect.left - m41, rect.top - m42, rect.width, rect.height)
+  }
+
+  /** Time until the hand-over, read from the clock of the CSS animations. */
+  function handoverDelay(splash: HTMLElement): number {
+    const elapsed = cssAnimation(splash, 'splash-bg')?.currentTime
+    return typeof elapsed === 'number'
+      ? Math.max(0, HANDOVER_AT - elapsed)
+      : HANDOVER_AT
+  }
+
   function handOver(mark: HTMLElement, target: HTMLElement) {
     const from = mark.getBoundingClientRect()
-    const to = target.getBoundingClientRect()
+    const to = restingRect(target)
     if (from.width === 0 || to.width === 0) {
       finish()
       return
@@ -72,11 +105,15 @@ import LogoSvg from '~/assets/images/patwoz-logo.svg?raw'
       return
     }
 
+    // The hand-over decides when the signature leaves and the mark appears.
+    cssAnimation(mark, 'splash-mark-out')?.cancel()
+    cssAnimation(target, 'splash-mark-in')?.cancel()
+
     let handed = false
     const handoverTimer = window.setTimeout(() => {
       handed = true
       handOver(mark, target)
-    }, HANDOVER_AT)
+    }, handoverDelay(splash))
 
     const skip = () => {
       if (handed) return
