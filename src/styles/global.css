@@ -213,21 +213,25 @@ a.button {
   @apply inline-block rounded-md border border-border bg-surface px-6 py-2.5 transition-colors hover:border-brand;
 }
 
-h1 {
+/*
+  Legacy heading defaults. They sit outside @layer, so they override utility
+  classes on headings. Areas marked with data-utility-headings opt out and
+  style their headings with utilities alone. :where() keeps the specificity of
+  a bare element selector.
+*/
+h1:where(:not([data-utility-headings] *)) {
   @apply text-3xl font-bold text-warm-900 dark:text-white tracking-tight;
 }
 
-h2 {
+h2:where(:not([data-utility-headings] *)) {
   @apply text-2xl font-bold text-warm-900 dark:text-white;
 }
 
-h3 {
+h3:where(:not([data-utility-headings] *)) {
   @apply text-xl font-semibold text-warm-900 dark:text-white;
 }
 
-h4,
-h5,
-h6 {
+:is(h4, h5, h6):where(:not([data-utility-headings] *)) {
   @apply text-base font-semibold text-warm-900 dark:text-white;
 }
 

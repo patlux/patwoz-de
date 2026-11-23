@@ -5,18 +5,20 @@ interface Props {
   label: string
   value: string
   href: string
-  kind: 'copy' | 'external' | 'primary'
+  kind: 'copy' | 'external'
   copiedLabel?: string
   last?: boolean
 }
 
 const { label, value, href, kind, copiedLabel = 'Copied', last } = Astro.props
-const external = kind === 'external' || href.startsWith('http')
+const external = kind === 'external'
+const iconButton =
+  'group inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted transition-colors hover:bg-surface-elevated hover:text-foreground'
 ---
 
 <div
   class:list={[
-    'flex h-[54px] items-center gap-2 px-3',
+    'flex h-12 items-center gap-2 px-3',
     !last && 'border-b border-surface-elevated',
   ]}
 >
@@ -25,7 +27,7 @@ const external = kind === 'external' || href.startsWith('http')
     href={href}
     target={external ? '_blank' : undefined}
     rel={external ? 'noreferrer' : undefined}
-    class="min-w-0 flex-1 truncate text-sm text-foreground hover:text-link"
+    class="min-w-0 flex-1 truncate text-base text-foreground hover:text-link"
   >
     {value}
   </a>
@@ -33,26 +35,26 @@ const external = kind === 'external' || href.startsWith('http')
     kind === 'copy' ? (
       <button
         type="button"
-        class="ui-icon-button"
+        class={iconButton}
         data-copy={value}
         data-copied-label={copiedLabel}
         aria-label={`${label}: ${value}`}
       >
-        <Icon name="copy" />
+        <Icon name="copy" class="group-data-[copied=true]:hidden" />
+        <Icon
+          name="check"
+          class="hidden text-success group-data-[copied=true]:block"
+        />
       </button>
     ) : (
       <a
         href={href}
-        target={external ? '_blank' : undefined}
-        rel={external ? 'noreferrer' : undefined}
-        class:list={[
-          'ui-icon-button',
-          kind === 'primary' &&
-            'bg-brand-fill text-brand-foreground hover:bg-accent-700',
-        ]}
+        target="_blank"
+        rel="noreferrer"
+        class={iconButton}
         aria-label={`${label}: ${value}`}
       >
-        <Icon name={kind === 'primary' ? 'arrow-right' : 'external'} />
+        <Icon name="external" />
       </a>
     )
   }

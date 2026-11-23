@@ -1,5 +1,6 @@
 ---
 import FieldRow from '~/components/ui/FieldRow.astro'
+import SectionHeader from '~/components/ui/SectionHeader.astro'
 import type { Language } from '~/data/i18n'
 import { homeCopy } from '~/data/home'
 import { contactLinks, moreLinks } from '~/data/navigation'
@@ -10,22 +11,20 @@ interface Props {
 
 const { lang } = Astro.props
 const copy = homeCopy[lang]
-const links = contactLinks(lang)
-const copiedLabel = lang === 'de' ? 'Kopiert' : 'Copied'
 ---
 
-<section class="flex flex-col gap-2" id="contact">
-  <h2 class="ui-label">{copy.contactLabel}</h2>
+<section class="flex flex-col gap-2.5" id="contact">
+  <SectionHeader label={copy.contactLabel} />
   <div class="ui-card">
     {
-      links.map((link, index) => (
+      contactLinks.map((link, index) => (
         <FieldRow
           label={link.label[lang]}
           value={link.value}
           href={link.href}
           kind={link.kind}
-          copiedLabel={copiedLabel}
-          last={index === links.length - 1}
+          copiedLabel={copy.copied}
+          last={index === contactLinks.length - 1}
         />
       ))
     }

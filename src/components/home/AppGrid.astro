@@ -11,53 +11,38 @@ interface Props {
 const { lang } = Astro.props
 const copy = homeCopy[lang]
 const items = apps(lang)
-const openLabel = lang === 'de' ? 'Projekt ansehen' : 'Case study'
-const externalLabel = lang === 'de' ? 'Link öffnen' : 'Open link'
 ---
 
 <section class="flex flex-col gap-2.5" id="apps">
   <SectionHeader
     label={copy.appsLabel}
-    title={copy.appsTitle}
-    subtitle={copy.appsSubtitle}
+    count={items.length}
     linkLabel={copy.appsLink}
     linkHref={withLocale(lang, '/work')}
   />
-  <ul class="ui-card grid grid-cols-2 sm:grid-cols-4">
+  {/* Laid out like a phone home screen: icon, name below, one line. */}
+  <ul class="grid grid-cols-4 gap-y-5 pt-1 sm:grid-cols-7">
     {
-      items.map((app, index) => (
-        <li
-          class:list={[
-            'border-surface-elevated',
-            index % 2 === 0 && 'border-r',
-            index % 4 !== 3 ? 'sm:border-r' : 'sm:border-r-0',
-            index < items.length - 2 && 'border-b',
-            index < items.length - 4 ? 'sm:border-b' : 'sm:border-b-0',
-          ]}
-        >
+      items.map((app) => (
+        <li class="min-w-0">
           <a
             href={app.href}
             target={app.external ? '_blank' : undefined}
             rel={app.external ? 'noreferrer' : undefined}
-            class="flex h-[60px] items-center gap-2.5 px-3 transition-colors hover:bg-surface-elevated/60"
-            aria-label={`${app.name} – ${app.external ? externalLabel : openLabel}`}
+            class="app-tile group flex flex-col items-center gap-1.5 rounded-md px-0.5 sm:px-1"
+            aria-label={`${app.name}: ${app.description[lang]}`}
           >
             <img
               src={app.icon}
               alt=""
-              width="36"
-              height="36"
+              width="60"
+              height="60"
               loading="lazy"
-              class="h-9 w-9 shrink-0 rounded-md object-cover"
+              class="app-icon h-[60px] w-[60px] object-cover sm:h-14 sm:w-14"
               data-vt="logo"
             />
-            <span class="flex min-w-0 flex-col gap-0.5">
-              <span class="truncate text-sm font-medium text-foreground">
-                {app.name}
-              </span>
-              <span class="truncate text-2xs leading-[14px] text-muted">
-                {app.description[lang]}
-              </span>
+            <span class="w-full truncate text-center text-xs text-foreground">
+              {app.name}
             </span>
           </a>
         </li>
@@ -65,3 +50,37 @@ const externalLabel = lang === 'de' ? 'Link öffnen' : 'Open link'
     }
   </ul>
 </section>
+
+<style>
+  .app-icon {
+    /* Corner radius of an iOS app icon. */
+    border-radius: 22.37%;
+    /* White icons need an edge on the light canvas; dark mode needs none. */
+    outline: 1px solid rgb(0 0 0 / 0.08);
+    outline-offset: -1px;
+    transition: transform 150ms ease-out;
+  }
+
+  :global(.dark) .app-icon {
+    outline-color: transparent;
+  }
+
+  .app-tile:active .app-icon {
+    transform: scale(0.94);
+  }
+
+  .app-tile:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-icon {
+      transition: none;
+    }
+
+    .app-tile:active .app-icon {
+      transform: none;
+    }
+  }
+</style>

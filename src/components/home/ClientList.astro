@@ -1,6 +1,4 @@
 ---
-import ListRow from '~/components/ui/ListRow.astro'
-import LogoChip from '~/components/ui/LogoChip.astro'
 import SectionHeader from '~/components/ui/SectionHeader.astro'
 import type { Language } from '~/data/i18n'
 import { withLocale } from '~/data/i18n'
@@ -18,25 +16,72 @@ const items = clients(lang)
 <section class="flex flex-col gap-2.5" id="work">
   <SectionHeader
     label={copy.clientsLabel}
-    title={copy.clientsTitle}
-    subtitle={copy.clientsSubtitle}
+    count={items.length}
     linkLabel={copy.clientsLink}
     linkHref={withLocale(lang, '/work')}
   />
-  <div class="ui-card">
+  <ul class="ui-card grid grid-cols-2 px-1 py-2 sm:grid-cols-5">
     {
-      items.map((client, index) => (
-        <ListRow
-          href={client.href}
-          title={client.name}
-          subtitle={client.note[lang]}
-          meta={client.industry[lang]}
-          external={client.external}
-          last={index === items.length - 1}
-        >
-          <LogoChip slot="lead" {...client.logo} />
-        </ListRow>
+      items.map((client) => (
+        <li class="min-w-0">
+          <a
+            href={client.href}
+            target={client.external ? '_blank' : undefined}
+            rel={client.external ? 'noreferrer' : undefined}
+            class="client-tile group flex h-20 flex-col items-center justify-center gap-2.5 rounded-sm px-1.5 sm:h-[92px]"
+            aria-label={`${client.name}: ${client.note[lang]}`}
+          >
+            <span class="flex h-8 items-center justify-center">
+              <img
+                src={client.logo.src}
+                alt=""
+                width={client.logo.width}
+                height={client.logo.height}
+                loading="lazy"
+                class="client-logo max-w-none object-contain"
+                style={`width:${client.logo.width}px;height:${client.logo.height}px`}
+                data-vt="logo"
+              />
+            </span>
+            <span class="max-w-full truncate text-xs text-muted transition-colors group-hover:text-foreground">
+              {client.label}
+            </span>
+          </a>
+        </li>
       ))
     }
-  </div>
+  </ul>
 </section>
+
+<style>
+  /*
+    Logos in grey so ten brand colours don't compete. In dark mode they are
+    inverted; screen blending drops what was a white logo background.
+  */
+  .client-logo {
+    filter: grayscale(1);
+    opacity: 0.75;
+    transition: opacity 150ms ease;
+  }
+
+  :global(.dark) .client-logo {
+    filter: grayscale(1) invert(1);
+    mix-blend-mode: screen;
+  }
+
+  .client-tile:hover .client-logo,
+  .client-tile:focus-visible .client-logo {
+    opacity: 1;
+  }
+
+  .client-tile:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .client-logo {
+      transition: none;
+    }
+  }
+</style>

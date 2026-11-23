@@ -21,13 +21,20 @@ export const skills: Skill[] = [
 export type ClientLogo = {
   src: string
   alt: string
+  /**
+   * Display size on the logo wall, balanced by visible area so wide and square
+   * logos carry the same weight. Porsche and Barmer include the transparent
+   * margin of their files.
+   */
   width: number
   height: number
 }
 
 export type Client = {
   name: string
-  industry: Localized
+  /** Short name under the logo. */
+  label: string
+  /** Project summary, read out as part of the link name. */
   note: Localized
   /** Internal path (localized) or external URL. */
   href: string
@@ -39,17 +46,17 @@ export function clients(lang: Language): Client[] {
   return [
     {
       name: 'SAP / KulturPass',
-      industry: { en: 'Enterprise software', de: 'Enterprise Software' },
+      label: 'SAP',
       note: {
         en: 'KulturPass app — React Native, Redux, form validation',
         de: 'KulturPass-App — React Native, Redux, Formularvalidierung',
       },
       href: withLocale(lang, '/work/kulturpass'),
-      logo: { src: '/company/sap.svg', alt: 'SAP', width: 26, height: 14 },
+      logo: { src: '/company/sap.svg', alt: 'SAP', width: 53, height: 26 },
     },
     {
       name: 'Porsche Digital',
-      industry: { en: 'Automotive', de: 'Automotive' },
+      label: 'Porsche Digital',
       note: {
         en: 'Yuu Yoga — paywall, onboarding, admin backend',
         de: 'Yuu Yoga — Paywall, Onboarding, Admin-Backend',
@@ -58,23 +65,23 @@ export function clients(lang: Language): Client[] {
       logo: {
         src: '/company/Porsche-Logo.webp',
         alt: 'Porsche',
-        width: 26,
-        height: 20,
+        width: 68,
+        height: 40,
       },
     },
     {
       name: 'IBM iX',
-      industry: { en: 'Technology', de: 'Technologie' },
+      label: 'IBM iX',
       note: {
         en: 'Meine BARMER — design system and bonus module',
         de: 'Meine BARMER — Design System und Bonus-Modul',
       },
       href: withLocale(lang, '/work/ibm'),
-      logo: { src: '/company/IBM_logo.svg', alt: 'IBM', width: 26, height: 11 },
+      logo: { src: '/company/IBM_logo.svg', alt: 'IBM', width: 61, height: 23 },
     },
     {
       name: 'Ströer / t-online',
-      industry: { en: 'Media & publishing', de: 'Medien & Publishing' },
+      label: 'Ströer / t-online',
       note: {
         en: 't-online news app — navigation, tab bar, advertising',
         de: 't-online Nachrichten-App — Navigation, Tab-Bar, Werbung',
@@ -83,13 +90,13 @@ export function clients(lang: Language): Client[] {
       logo: {
         src: '/company/t-online-desktop.327ab976.svg',
         alt: 't-online',
-        width: 28,
-        height: 12,
+        width: 81,
+        height: 17,
       },
     },
     {
       name: 'Olympia Verlag (Kicker)',
-      industry: { en: 'Sports media', de: 'Sportmedien' },
+      label: 'Kicker',
       note: {
         en: 'Football was my first love — football audio app',
         de: 'Football was my first love — Fußball-Audio-App',
@@ -98,23 +105,23 @@ export function clients(lang: Language): Client[] {
       logo: {
         src: '/company/kicker.svg',
         alt: 'Kicker',
-        width: 26,
-        height: 12,
+        width: 66,
+        height: 21,
       },
     },
     {
       name: 'ABL',
-      industry: { en: 'E-mobility', de: 'E-Mobility' },
+      label: 'ABL',
       note: {
         en: 'ABL Configuration — wallbox setup via app',
         de: 'ABL Configuration — Wallbox-Einrichtung per App',
       },
       href: withLocale(lang, '/work/abl'),
-      logo: { src: '/company/abl.svg', alt: 'ABL', width: 26, height: 12 },
+      logo: { src: '/company/abl.svg', alt: 'ABL', width: 60, height: 24 },
     },
     {
       name: 'Barmer',
-      industry: { en: 'Health insurance', de: 'Krankenversicherung' },
+      label: 'Barmer',
       note: {
         en: 'Meine BARMER — healthcare app, via IBM iX',
         de: 'Meine BARMER — Gesundheits-App, über IBM iX',
@@ -123,13 +130,13 @@ export function clients(lang: Language): Client[] {
       logo: {
         src: '/company/barmer.svg',
         alt: 'Barmer',
-        width: 28,
-        height: 12,
+        width: 80,
+        height: 24,
       },
     },
     {
       name: 'Enerparc',
-      industry: { en: 'Renewable energy', de: 'Erneuerbare Energien' },
+      label: 'Enerparc',
       note: {
         en: 'Enerparc ESS — energy service app',
         de: 'Enerparc ESS — Energy-Service-App',
@@ -139,24 +146,24 @@ export function clients(lang: Language): Client[] {
       logo: {
         src: '/company/enerparc.svg',
         alt: 'Enerparc',
-        width: 28,
-        height: 12,
+        width: 72,
+        height: 20,
       },
     },
     {
       name: 'MHP',
-      industry: { en: 'IT consulting', de: 'IT-Beratung' },
+      label: 'MHP',
       note: {
         en: 'Product development in a consulting setting',
         de: 'Produktentwicklung im Consulting-Umfeld',
       },
       href: 'https://www.mhp.com',
       external: true,
-      logo: { src: '/company/mhp.svg', alt: 'MHP', width: 26, height: 12 },
+      logo: { src: '/company/mhp.svg', alt: 'MHP', width: 59, height: 24 },
     },
     {
       name: 'Finanzguru',
-      industry: { en: 'FinTech', de: 'FinTech' },
+      label: 'Finanzguru',
       note: {
         en: 'Finanzguru — finance app',
         de: 'Finanzguru — Finanz-App',
@@ -166,8 +173,8 @@ export function clients(lang: Language): Client[] {
       logo: {
         src: '/company/finanzguru.svg',
         alt: 'Finanzguru',
-        width: 22,
-        height: 22,
+        width: 32,
+        height: 32,
       },
     },
   ]
@@ -323,35 +330,29 @@ export const homeCopy = {
       'Patrick Wozniak is a self-taught Software Engineer from Nuremberg, Germany.',
     hello: "Hi, I'm Patrick Wozniak",
     status: 'Available · Software Engineer & Freelance Developer',
+    role: 'Software Engineer & Freelance Developer',
     location: 'Nuremberg, Germany',
     experience: '10+ years of experience',
     bio: "I've been programming since I was 16. Today I work as a frontend engineer with TypeScript, React and React Native, and take care of DevOps on the side: Docker, Kubernetes and CI/CD pipelines.",
     contactLabel: 'Contact',
     more: 'Also:',
-    availabilityLabel: 'Availability',
     availabilityTitle: 'Open for new projects',
-    availabilityBody:
-      'Freelance work in React Native, React and DevOps. A short note is enough, I will get back to you.',
+    availabilityFocus: 'Freelance work in React Native, React and DevOps.',
     availabilityCta: 'Get in touch',
-    skillsLabel: 'Skills · 12',
-    skillsTitle: 'What I work with',
-    skillsSubtitle: 'The twelve technologies I use every day.',
+    copyEmail: 'Copy email address',
+    copied: 'Copied',
+    skillsLabel: 'Skills',
     skillsLink: 'All skills →',
     clientsLabel: 'Work',
-    clientsTitle: 'Clients',
-    clientsSubtitle: 'Companies I have worked for as a freelancer.',
     clientsLink: 'All projects →',
-    appsLabel: 'Apps · 20',
-    appsTitle: "Apps I've worked on",
-    appsSubtitle: 'On the App Store and Google Play.',
+    appsLabel: 'Apps',
     appsLink: 'All projects →',
-    projectLabel: 'Own project',
+    projectsLabel: 'Own projects',
     projectTitle: 'Nürnberg Maps Review Removals',
     projectBody:
       'Data project on review-removal notices for Google Maps reviews in Nuremberg.',
     projectWebsite: 'Website',
     projectGithub: 'GitHub',
-    piparoLabel: 'piparo.tech',
     piparoBody:
       'Together with two colleagues I run piparo.tech, an IT service company for software development and operations.',
     blogLabel: 'Blog',
@@ -363,35 +364,29 @@ export const homeCopy = {
       'Patrick Wozniak ist ein autodidaktischer Software Engineer aus Nürnberg, Deutschland.',
     hello: 'Hallo, ich bin Patrick Wozniak',
     status: 'Verfügbar · Software Engineer & Freelance Entwickler',
+    role: 'Software Engineer & Freelance Entwickler',
     location: 'Nürnberg, Deutschland',
     experience: '10+ Jahre Erfahrung',
     bio: 'Ich programmiere seit meinem 16. Lebensjahr. Heute arbeite ich als Frontend Engineer mit TypeScript, React und React Native. Daneben kümmere ich mich um DevOps: Docker, Kubernetes und CI/CD-Pipelines.',
     contactLabel: 'Kontakt',
     more: 'Außerdem:',
-    availabilityLabel: 'Verfügbarkeit',
     availabilityTitle: 'Aktuell frei für neue Projekte',
-    availabilityBody:
-      'Freelance-Arbeit in React Native, React und DevOps. Eine kurze Nachricht genügt, ich melde mich zurück.',
+    availabilityFocus: 'Freelance-Arbeit in React Native, React und DevOps.',
     availabilityCta: 'Kontakt aufnehmen',
-    skillsLabel: 'Kompetenzen · 12',
-    skillsTitle: 'Womit ich arbeite',
-    skillsSubtitle: 'Die zwölf Technologien, mit denen ich täglich arbeite.',
+    copyEmail: 'E-Mail-Adresse kopieren',
+    copied: 'Kopiert',
+    skillsLabel: 'Kompetenzen',
     skillsLink: 'Alle Kompetenzen →',
     clientsLabel: 'Referenzen',
-    clientsTitle: 'Kunden',
-    clientsSubtitle: 'Unternehmen, für die ich als Freelancer gearbeitet habe.',
     clientsLink: 'Alle Projekte →',
-    appsLabel: 'Apps · 20',
-    appsTitle: 'Apps, an denen ich gearbeitet habe',
-    appsSubtitle: 'Im App Store und bei Google Play.',
+    appsLabel: 'Apps',
     appsLink: 'Alle Projekte →',
-    projectLabel: 'Eigenes Projekt',
+    projectsLabel: 'Eigene Projekte',
     projectTitle: 'Nürnberg Maps Review Removals',
     projectBody:
       'Datenprojekt zu Löschhinweisen bei Google-Maps-Bewertungen in Nürnberg.',
     projectWebsite: 'Website',
     projectGithub: 'GitHub',
-    piparoLabel: 'piparo.tech',
     piparoBody:
       'Mit zwei Kollegen betreibe ich piparo.tech, einen IT-Dienstleister für Software-Entwicklung und Betrieb.',
     blogLabel: 'Blog',

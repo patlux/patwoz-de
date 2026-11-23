@@ -1,0 +1,82 @@
+---
+import Icon from '~/components/ui/Icon.astro'
+import SectionHeader from '~/components/ui/SectionHeader.astro'
+import type { Language } from '~/data/i18n'
+import { homeCopy } from '~/data/home'
+
+interface Props {
+  lang: Language
+}
+
+const { lang } = Astro.props
+const copy = homeCopy[lang]
+
+type Project = {
+  title: string
+  body: string
+  links: { label: string; href: string; external: boolean }[]
+}
+
+const projects: Project[] = [
+  {
+    title: copy.projectTitle,
+    body: copy.projectBody,
+    links: [
+      {
+        label: copy.projectWebsite,
+        href: 'https://nuernberg-maps-review-removals.patwoz.dev/',
+        external: true,
+      },
+      {
+        label: copy.projectGithub,
+        href: 'https://github.com/patlux/nuernberg-maps-review-removals',
+        external: true,
+      },
+    ],
+  },
+  {
+    title: 'piparo.tech',
+    body: copy.piparoBody,
+    links: [
+      { label: 'piparo.tech', href: 'https://piparo.tech', external: true },
+      {
+        label: 'info@piparo.tech',
+        href: 'mailto:info@piparo.tech',
+        external: false,
+      },
+    ],
+  },
+]
+---
+
+<section class="flex flex-col gap-2.5" id="projects">
+  <SectionHeader label={copy.projectsLabel} />
+  <ul class="ui-card">
+    {
+      projects.map((project, index) => (
+        <li
+          class:list={[
+            'flex flex-col gap-1 px-3 py-3.5',
+            index < projects.length - 1 && 'border-b border-surface-elevated',
+          ]}
+        >
+          <h3 class="text-md text-foreground">{project.title}</h3>
+          <p class="text-sm leading-[18px] text-muted">{project.body}</p>
+          <p class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+            {project.links.map((link) => (
+              <a
+                href={link.href}
+                target={link.external ? '_blank' : undefined}
+                rel={link.external ? 'noreferrer' : undefined}
+                class="ui-link inline-flex items-center gap-1"
+              >
+                {link.label}
+                {link.external && <Icon name="external" size={12} />}
+              </a>
+            ))}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</section>

@@ -1,15 +1,23 @@
 ---
 import { Image } from 'astro:assets'
 import meImage from '~/assets/images/me.jpg'
+import Icon from '~/components/ui/Icon.astro'
 import type { Language } from '~/data/i18n'
+import { withLocale } from '~/data/i18n'
 import { homeCopy } from '~/data/home'
 
 interface Props {
   lang: Language
+  /**
+   * Show availability, the contact button and the email below the bio.
+   * Without it, a short status line under the name says that I'm available.
+   */
+  availability?: boolean
 }
 
-const { lang } = Astro.props
+const { lang, availability = false } = Astro.props
 const copy = homeCopy[lang]
+const email = 'hi@patwoz.de'
 ---
 
 <section class="flex flex-col gap-4" id="about">
@@ -29,16 +37,67 @@ const copy = homeCopy[lang]
       >
         {copy.hello}
       </h1>
-      <p class="flex items-center gap-2 text-sm text-muted">
-        <span
-          class="h-2 w-2 shrink-0 rounded-full bg-success"
-          aria-hidden="true"></span>
-        {copy.status}
-      </p>
+      {
+        availability ? (
+          <p class="text-sm text-muted">{copy.role}</p>
+        ) : (
+          <p class="flex items-center gap-2 text-sm text-muted">
+            <span
+              class="h-2 w-2 shrink-0 rounded-full bg-success"
+              aria-hidden="true"
+            />
+            {copy.status}
+          </p>
+        )
+      }
       <p class="text-sm text-muted">
         {copy.location} · {copy.experience}
       </p>
     </div>
   </div>
   <p class="text-md leading-6 text-foreground">{copy.bio}</p>
+  {
+    availability && (
+      <div class="flex flex-col gap-3">
+        <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted">
+          <span class="flex items-center gap-2 font-semibold text-foreground">
+            <span
+              class="h-2 w-2 shrink-0 rounded-full bg-success"
+              aria-hidden="true"
+            />
+            {copy.availabilityTitle}
+          </span>
+          <span class="hidden sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <span class="basis-full sm:basis-auto">{copy.availabilityFocus}</span>
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href={withLocale(lang, '/contact')}
+            class="inline-flex h-9 items-center justify-center rounded-sm bg-brand-fill px-3.5 text-base font-medium text-brand-foreground transition-colors hover:bg-accent-700"
+          >
+            {copy.availabilityCta}
+          </a>
+          <button
+            type="button"
+            class="group inline-flex h-9 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-base text-foreground transition-colors hover:bg-surface-elevated/60"
+            data-copy={email}
+            data-copied-label={copy.copied}
+            aria-label={`${copy.copyEmail}: ${email}`}
+          >
+            {email}
+            <Icon
+              name="copy"
+              class="text-muted group-data-[copied=true]:hidden"
+            />
+            <Icon
+              name="check"
+              class="hidden text-success group-data-[copied=true]:block"
+            />
+          </button>
+        </div>
+      </div>
+    )
+  }
 </section>

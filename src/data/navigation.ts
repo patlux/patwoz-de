@@ -59,43 +59,36 @@ export type ContactLink = {
   label: Localized
   value: string
   href: string
-  kind: 'copy' | 'external' | 'primary'
+  kind: 'copy' | 'external'
 }
 
-export function contactLinks(lang: Language): ContactLink[] {
-  return [
-    {
-      label: { en: 'Email', de: 'E-Mail' },
-      value: 'hi@patwoz.de',
-      href: 'mailto:hi@patwoz.de',
-      kind: 'copy',
-    },
-    {
-      label: { en: 'Project', de: 'Projekt' },
-      value: lang === 'de' ? 'Kontaktformular' : 'Contact form',
-      href: withLocale(lang, '/contact'),
-      kind: 'primary',
-    },
-    {
-      label: { en: 'LinkedIn', de: 'LinkedIn' },
-      value: 'de.linkedin.com/in/patrick-wozniak-696453123',
-      href: 'https://de.linkedin.com/in/patrick-wozniak-696453123',
-      kind: 'external',
-    },
-    {
-      label: { en: 'GitHub', de: 'GitHub' },
-      value: 'github.com/patlux',
-      href: 'https://github.com/patlux',
-      kind: 'external',
-    },
-    {
-      label: { en: 'X', de: 'X' },
-      value: 'x.com/patwoz',
-      href: 'https://x.com/patwoz',
-      kind: 'external',
-    },
-  ]
-}
+/** The project inquiry form is linked from the intro, not from this list. */
+export const contactLinks: ContactLink[] = [
+  {
+    label: { en: 'Email', de: 'E-Mail' },
+    value: 'hi@patwoz.de',
+    href: 'mailto:hi@patwoz.de',
+    kind: 'copy',
+  },
+  {
+    label: { en: 'LinkedIn', de: 'LinkedIn' },
+    value: 'de.linkedin.com/in/patrick-wozniak-696453123',
+    href: 'https://de.linkedin.com/in/patrick-wozniak-696453123',
+    kind: 'external',
+  },
+  {
+    label: { en: 'GitHub', de: 'GitHub' },
+    value: 'github.com/patlux',
+    href: 'https://github.com/patlux',
+    kind: 'external',
+  },
+  {
+    label: { en: 'X', de: 'X' },
+    value: 'x.com/patwoz',
+    href: 'https://x.com/patwoz',
+    kind: 'external',
+  },
+]
 
 export const moreLinks: { label: string; href: string }[] = [
   { label: 'Xing', href: 'https://www.xing.com/profile/Patrick_Wozniak5' },
