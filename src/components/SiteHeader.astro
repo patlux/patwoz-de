@@ -25,7 +25,7 @@ const labels =
   <div class="flex items-center justify-between" data-site-topbar>
     <a
       href={withLocale(lang, '/')}
-      class="flex items-center gap-2 text-foreground"
+      class="flex items-center text-foreground"
       aria-label={labels.home}
     >
       <span
@@ -33,42 +33,41 @@ const labels =
         class="block h-[18px] w-9 shrink-0 [&>svg]:h-full [&>svg]:w-full"
         set:html={LogoSvg}
       />
-      <span class="text-sm font-semibold">patwoz.dev</span>
     </a>
-    <div class="flex items-center gap-2">
+    <div
+      class="header-capsule"
+      role="group"
+      aria-label={labels.settings}
+      data-header-capsule
+    >
       <a
         href="https://github.com/patlux"
         target="_blank"
         rel="noreferrer"
-        class="header-glass header-github"
+        class="header-github"
         aria-label={labels.github}
       >
         <Icon name="github" size={16} />
       </a>
-      <div
-        class="header-glass header-capsule"
-        role="group"
-        aria-label={labels.settings}
-        data-header-capsule
-      >
-        <ThemeToggle />
-        <span class="header-capsule__divider" aria-hidden="true"></span>
-        <LanguageSwitch />
-      </div>
+      <span class="header-capsule__divider" aria-hidden="true"></span>
+      <ThemeToggle />
+      <span class="header-capsule__divider" aria-hidden="true"></span>
+      <LanguageSwitch />
     </div>
   </div>
 </header>
 
 <style>
-  /* Same material as the floating glass tab bar, without the float shadow. */
-  .header-glass {
+  /* One flat capsule: hairline border, no shadow. */
+  .header-capsule {
+    display: flex;
+    align-items: center;
+    gap: 2px;
     height: 36px;
+    padding: 0 2px;
     border-radius: 999px;
-    border: 1px solid var(--ui-glass-border);
-    background-color: var(--ui-glass-bg);
-    box-shadow:
-      inset 0 1px 0 var(--ui-glass-highlight),
-      0 1px 3px var(--ui-lens-shadow);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
   }
 
   .header-github {
@@ -76,18 +75,17 @@ const labels =
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 36px;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
     color: var(--color-foreground);
     transition:
-      background-image 150ms ease,
+      background-color 150ms ease,
       transform 90ms ease-out;
   }
 
   .header-github:hover {
-    background-image: linear-gradient(
-      var(--ui-hover-pill),
-      var(--ui-hover-pill)
-    );
+    background-color: var(--ui-hover-pill);
   }
 
   .header-github:active {
@@ -99,29 +97,23 @@ const labels =
     outline-offset: 2px;
   }
 
-  .header-capsule {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 0 2px;
-  }
-
   .header-capsule__divider {
     flex-shrink: 0;
     width: 1px;
     height: 16px;
     margin: 0 3px;
-    background: var(--ui-glass-border);
+    background: var(--color-border);
   }
 
-  /* 44 px touch targets: the visible surface is the hit area. */
+  /* Larger touch targets on phones, matching the theme toggle. */
   @media (max-width: 639px) {
-    .header-glass {
+    .header-capsule {
       height: 44px;
     }
 
     .header-github {
-      width: 44px;
+      width: 38px;
+      height: 38px;
     }
 
     .header-capsule__divider {
