@@ -127,6 +127,26 @@ test('resizing preserves desktop navigation and clears mobile scroll effects', a
   )
 })
 
+test('hovering the expanded desktop tab bar keeps its layout', async ({
+  page,
+  javaScriptEnabled,
+}) => {
+  test.skip(!javaScriptEnabled, 'hover expansion needs JavaScript')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await openPage(page, '/de/work')
+  const bar = page.locator('[data-tabbar]')
+  const tabs = page.locator('[data-tabbar-tab]')
+  const layout = async () => ({
+    bar: await bar.boundingBox(),
+    tabs: await Promise.all((await tabs.all()).map((tab) => tab.boundingBox())),
+  })
+
+  const before = await layout()
+  await tabs.nth(2).hover()
+  await expect(bar).toHaveAttribute('data-hover', 'true')
+  expect(await layout()).toEqual(before)
+})
+
 test('reduced motion disables mobile press scaling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })

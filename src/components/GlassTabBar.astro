@@ -284,9 +284,13 @@ const labels =
     opacity: 1;
   }
 
-  /* Hovering the compact capsule expands every label again. */
+  /*
+    Hovering the compact capsule expands every label again. The gap follows
+    the icons, which are hidden at the top of the page, so hovering there
+    changes nothing.
+  */
   .tabbar[data-hover] .tabbar__tab {
-    gap: 7px;
+    gap: calc(var(--t) * 7px);
     padding: 0 14px;
   }
 
