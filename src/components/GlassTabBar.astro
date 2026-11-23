@@ -136,9 +136,12 @@ const labels =
       opacity 180ms ease-out;
   }
 
+  /*
+    The glass stays nearly opaque (--ui-glass-bg-opaque): colourful app icons
+    scroll under the bar and must not show through the labels.
+  */
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     .tabbar {
-      background: var(--ui-glass-bg);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       backdrop-filter: blur(24px) saturate(180%);
     }
@@ -337,13 +340,6 @@ const labels =
       transform: none;
       opacity: 1;
       transition: none;
-    }
-
-    @supports (backdrop-filter: blur(1px)) or
-      (-webkit-backdrop-filter: blur(1px)) {
-      .tabbar {
-        background: color-mix(in srgb, var(--ui-surface) 72%, transparent);
-      }
     }
 
     .tabbar__home {
