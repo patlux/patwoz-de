@@ -2,6 +2,13 @@ export type Language = 'en' | 'de'
 
 export type Localized = Record<Language, string>
 
+/**
+ * localStorage key that keeps the language hint hidden. Set when the hint is
+ * dismissed and when a language is chosen explicitly: an explicit choice
+ * outranks the browser language the hint is based on.
+ */
+export const LANG_HINT_DISMISSED_KEY = 'lang-hint-dismissed'
+
 export function isGermanPath(pathname: string): boolean {
   return pathname === '/de' || pathname.startsWith('/de/')
 }

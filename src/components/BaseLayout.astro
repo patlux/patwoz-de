@@ -1,7 +1,11 @@
 ---
 import GlassTabBar from './GlassTabBar.astro'
 import SiteHeader from './SiteHeader.astro'
-import { isGermanPath, switchLocalePath } from '~/data/i18n'
+import {
+  LANG_HINT_DISMISSED_KEY,
+  isGermanPath,
+  switchLocalePath,
+} from '~/data/i18n'
 
 interface Props {
   /** Show navigation below the header on desktop and at the bottom on mobile. */
@@ -65,11 +69,12 @@ const enPath = isGerman ? otherPath : currentPath
   </div>
 </main>
 
-<script is:inline>
+<script is:inline define:vars={{ dismissedKey: LANG_HINT_DISMISSED_KEY }}>
   ;(() => {
     const hint = document.getElementById('lang-hint')
     if (!hint) return
-    const dismissed = localStorage.getItem('lang-hint-dismissed')
+    // Dismissed, or a language was chosen explicitly (see LanguageSwitch).
+    const dismissed = localStorage.getItem(dismissedKey)
     if (dismissed === 'true') return
 
     const browserLang = (navigator.language || '').toLowerCase()
@@ -105,8 +110,12 @@ const enPath = isGerman ? otherPath : currentPath
 
     hint.classList.remove('hidden')
 
+    // Following the suggestion is an explicit choice as well.
+    linkEl.addEventListener('click', () => {
+      localStorage.setItem(dismissedKey, 'true')
+    })
     closeEl.addEventListener('click', () => {
-      localStorage.setItem('lang-hint-dismissed', 'true')
+      localStorage.setItem(dismissedKey, 'true')
       hint.classList.add('hidden')
     })
   })()

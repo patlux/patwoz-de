@@ -344,6 +344,17 @@ const options = [
 </style>
 
 <script>
+  import { LANG_HINT_DISMISSED_KEY } from '~/data/i18n'
+
+  /** An explicit language choice ends the browser-language hint. */
+  function rememberExplicitChoice() {
+    try {
+      localStorage.setItem(LANG_HINT_DISMISSED_KEY, 'true')
+    } catch {
+      // Storage can be unavailable; the switch still navigates.
+    }
+  }
+
   function resetToCurrent(group: HTMLElement) {
     const current = group.dataset.current
     if (!current || group.dataset.active === current) return
@@ -363,6 +374,16 @@ const options = [
         group.dataset.langReady = 'true'
 
         group.addEventListener('click', (event) => {
+          const clicked = event.target
+          const choice =
+            clicked instanceof Element
+              ? clicked.closest<HTMLElement>('[data-lang-option]')?.dataset
+                  .langOption
+              : undefined
+          if (choice && choice !== group.dataset.current) {
+            rememberExplicitChoice()
+          }
+
           if (
             event.defaultPrevented ||
             event.button !== 0 ||
