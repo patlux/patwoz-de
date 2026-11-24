@@ -147,6 +147,23 @@ test('hovering the expanded desktop tab bar keeps its layout', async ({
   expect(await layout()).toEqual(before)
 })
 
+// Any transparency lets the unblurred page show through the glass.
+test('lifted desktop tab bar stays fully opaque', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await openPage(page, '/de/work')
+  await page.evaluate(() => window.scrollTo(0, 600))
+  const bar = page.locator('[data-tabbar]')
+  await bar.evaluate(async (element) => {
+    element.classList.add('is-lifted')
+    // Read a style so the transitions start, then wait for them to end.
+    getComputedStyle(element).opacity
+    await Promise.all(
+      element.getAnimations().map((animation) => animation.finished),
+    )
+  })
+  await expect(bar).toHaveCSS('opacity', '1')
+})
+
 test('reduced motion disables mobile press scaling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })

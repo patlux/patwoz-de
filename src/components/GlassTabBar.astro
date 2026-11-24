@@ -131,9 +131,7 @@ const labels =
       0 calc(12px * var(--t)) calc(40px * var(--t)) var(--ui-glass-shadow);
     transform: translateX(-50%);
     white-space: nowrap;
-    transition:
-      transform 180ms ease-out,
-      opacity 180ms ease-out;
+    transition: transform 180ms ease-out;
   }
 
   /*
@@ -147,10 +145,12 @@ const labels =
     }
   }
 
-  /* Fast downward scroll: lift slightly out of the way. */
+  /*
+    Fast downward scroll: lift slightly out of the way. The bar stays fully
+    opaque: any transparency would show the unblurred page through the glass.
+  */
   .tabbar.is-lifted {
     transform: translate(-50%, -8px);
-    opacity: 0.9;
   }
 
   /* Signature mark as home button, only present in the compact state. */
