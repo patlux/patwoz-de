@@ -47,3 +47,12 @@ jobs:
       - uses: ./.github/setup
       - name: Check tests
         run: bun run check-tests
+
+  changesets:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: ./.github/setup
+      - name: Check changesets
+        run: bun run check-changesets

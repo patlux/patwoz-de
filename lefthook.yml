@@ -1,6 +1,9 @@
 pre-commit:
   parallel: true
   commands:
+    # Every commit adds a .changeset/*.md (or is a release or merge commit).
+    changeset:
+      run: python3 scripts/changeset.py check-staged
     eslint:
       glob: '*.{ts,js,astro}'
       run: bun x eslint --cache {staged_files}

@@ -32,11 +32,26 @@ bun install
 bun run dev
 ```
 
+### Changesets and releases
+
+Every commit adds a changeset; versions are calendar versions
+`YYYY.MM.DD-N` in `VERSION`. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```sh
+bun run changeset          # describe the change for the changelog
+bun run changeset:status   # pending changesets and the next version
+bun run release            # on clean main: VERSION + CHANGELOG.md
+```
+
 ### Deploy to production
 
 ```sh
 bun run deploy
 ```
+
+The deploy refuses unreleased or uncommitted work (`bun run release:check`).
+The deployed version and commit are at
+[`/version.json`](https://patwoz.dev/version.json).
 
 ### Run tests
 
@@ -50,7 +65,7 @@ bun run test
 bun run test:e2e
 ```
 
-### Validate (format, lint, types, build, tests)
+### Validate (format, lint, types, build, tests, changesets)
 
 ```sh
 bun run validate

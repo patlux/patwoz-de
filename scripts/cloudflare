@@ -63,8 +63,16 @@ case "${1:-}" in
     ;;
   deploy)
     shift
+    # Only released trees are deployed; the deployment carries the version.
+    version=$(python3 "$ROOT_DIR/scripts/changeset.py" release-check)
+    commit=$(git -C "$ROOT_DIR" rev-parse HEAD)
     preflight
-    run_wrangler pages deploy "$@"
+    printf 'Deploying patwoz.dev %s (%s).\n' "$version" "$commit"
+    run_wrangler pages deploy \
+      --commit-hash "$commit" \
+      --commit-message "patwoz.dev $version" \
+      --commit-dirty=false \
+      "$@"
     ;;
   whoami)
     shift

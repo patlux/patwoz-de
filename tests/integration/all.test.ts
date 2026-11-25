@@ -147,6 +147,26 @@ test('Should open bilingual app case studies', async () => {
   }
 })
 
+test('Should report the released version for deployments', async () => {
+  const res = await fetch(`${baseUrl}/version.json`)
+  expect(res.status).toBe(200)
+  expect(res.headers.get('content-type')).toContain('application/json')
+
+  const body: unknown = await res.json()
+  const file = Bun.file('VERSION')
+  // Before the first `bun run release` there is no VERSION file yet.
+  const released = (await file.exists())
+    ? (await file.text()).trim()
+    : 'unreleased'
+  if (released !== 'unreleased') {
+    expect(released).toMatch(/^\d{4}\.\d{2}\.\d{2}-[1-9]\d*$/)
+  }
+  expect(body).toEqual({
+    version: released,
+    commit: expect.stringMatching(/^[0-9a-f]{12}$/),
+  })
+})
+
 test('Should throw 404 if page was not found', async () => {
   const req = new Request(`${baseUrl}/doesnt-exist`)
   const res = await fetch(req)

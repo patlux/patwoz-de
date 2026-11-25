@@ -19,6 +19,7 @@
           packages = with pkgs; [
             bun
             nodejs_22
+            python3 # scripts/changeset.py (changesets, releases, deploy gate)
           ];
         };
       });

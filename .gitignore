@@ -42,3 +42,6 @@ server.js
 
 # direnv
 .direnv/
+
+# Python (scripts/changeset.py)
+__pycache__/
