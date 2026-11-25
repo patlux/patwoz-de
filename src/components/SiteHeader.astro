@@ -68,6 +68,8 @@ const labels =
     border-radius: 999px;
     border: 1px solid var(--color-border);
     background-color: var(--color-surface);
+    /* Controls answer with :active instead of the grey tap flash. */
+    -webkit-tap-highlight-color: transparent;
   }
 
   .header-github {
@@ -79,13 +81,17 @@ const labels =
     height: 30px;
     border-radius: 999px;
     color: var(--color-foreground);
+    touch-action: manipulation;
     transition:
       background-color 150ms ease,
       transform 90ms ease-out;
   }
 
-  .header-github:hover {
-    background-color: var(--ui-hover-pill);
+  /* Touch screens keep :hover after a tap; only real pointers get it. */
+  @media (hover: hover) {
+    .header-github:hover {
+      background-color: var(--ui-hover-pill);
+    }
   }
 
   .header-github:active {

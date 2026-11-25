@@ -138,13 +138,17 @@ const rays = Array.from({ length: 8 }, (_, index) => index)
     border-radius: 999px;
     color: var(--color-foreground);
     view-transition-name: theme-toggle;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
       background-color 150ms ease,
       transform 200ms var(--ease-spring);
   }
 
-  .theme-toggle:hover {
-    background-color: var(--ui-hover-pill);
+  @media (hover: hover) {
+    .theme-toggle:hover {
+      background-color: var(--ui-hover-pill);
+    }
   }
 
   .theme-toggle:active {

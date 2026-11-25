@@ -115,11 +115,18 @@ const options = [
     font-weight: 500;
     color: var(--color-muted);
     text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     transition: color 150ms ease;
   }
 
-  .lang-switch__option:hover {
-    color: var(--color-foreground);
+  @media (hover: hover) {
+    .lang-switch__option:hover {
+      color: var(--color-foreground);
+    }
   }
 
   .lang-switch__option:focus-visible {
