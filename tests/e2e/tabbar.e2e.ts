@@ -262,6 +262,76 @@ test('hovering the full bar at the top keeps its layout', async ({ page }) => {
   expect(await layout()).toEqual(before)
 })
 
+test('the hover pill appears on the hovered tab, not where it was last', async ({
+  page,
+  javaScriptEnabled,
+}) => {
+  test.skip(!javaScriptEnabled, 'the hover pill needs JavaScript')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await openPage(page, '/de/what-i-use')
+  const tabs = page.locator('[data-tabbar-full] [data-tabbar-tab]')
+  const pill = page.locator('[data-tabbar-pill]')
+
+  await tabs.nth(0).hover()
+  await expect(pill).toHaveClass(/is-visible/)
+  await page.mouse.move(640, 700)
+  await expect(pill).not.toHaveClass(/is-visible/)
+  await expect(pill).toHaveCSS('opacity', '0')
+
+  await tabs.nth(4).hover()
+  const placement = await pill.evaluate((element) => {
+    const tab = document.querySelectorAll<HTMLElement>(
+      '[data-tabbar-full] [data-tabbar-tab]',
+    )[4]
+    if (!tab) throw new Error('Tab is missing')
+    const moving = element
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSTransition)
+      .map((animation) => animation.transitionProperty)
+    return {
+      moving,
+      pillX: element.getBoundingClientRect().left,
+      tabX: tab.getBoundingClientRect().left,
+    }
+  })
+  // Only the fade runs; the pill does not glide in from the first tab.
+  expect(placement.moving).not.toContain('transform')
+  expect(placement.moving).not.toContain('width')
+  expect(Math.abs(placement.pillX - placement.tabX)).toBeLessThan(1)
+})
+
+test('the full bar keeps its layout from page to page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const layout = async (path: string) => {
+    await openPage(page, path)
+    return page
+      .locator('[data-tabbar-full] [data-tabbar-tab]')
+      .evaluateAll((tabs) =>
+        tabs.map((tab) => {
+          const rect = tab.getBoundingClientRect()
+          return [Math.round(rect.left * 10), Math.round(rect.width * 10)]
+        }),
+      )
+  }
+  // The bold active label must not move its neighbours.
+  const work = await layout('/de/work')
+  expect(await layout('/de/skills')).toEqual(work)
+  expect(await layout('/de/what-i-use')).toEqual(work)
+})
+
+test('only the text-free lens glides between pages', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await openPage(page, '/de/work')
+  const active = page.locator(
+    '[data-tabbar-full] [data-tabbar-tab][aria-current="page"]',
+  )
+  await expect(active).toHaveCSS('view-transition-name', 'none')
+  const lens = active.locator('.tabbar__lens')
+  await expect(lens).toHaveCSS('view-transition-name', 'tab-lens')
+  await expect(lens).toHaveText('')
+  await expect(page.locator('[data-tabbar-full] .tabbar__lens')).toHaveCount(1)
+})
+
 test('resizing switches between the desktop and the bottom bar', async ({
   page,
   javaScriptEnabled,

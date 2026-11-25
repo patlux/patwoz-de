@@ -55,7 +55,10 @@ const tabs = navigation.map((item) => ({
               aria-current={tab.active ? 'page' : undefined}
               data-tabbar-tab
             >
-              <span class="tabbar__label">{tab.label}</span>
+              {tab.active && <span class="tabbar__lens" aria-hidden="true" />}
+              <span class="tabbar__label" data-text={tab.label}>
+                {tab.label}
+              </span>
             </a>
           </li>
         ))
@@ -91,6 +94,9 @@ const tabs = navigation.map((item) => ({
                   title={tab.label}
                   data-tabbar-tab
                 >
+                  {tab.active && (
+                    <span class="tabbar__lens" aria-hidden="true" />
+                  )}
                   <Icon name={tab.icon} size={16} class="tabbar__icon" />
                   <span class="tabbar__label">{tab.label}</span>
                 </a>
@@ -285,9 +291,12 @@ const tabs = navigation.map((item) => ({
     color: var(--color-foreground);
   }
 
-  /* Active "lens": its own layer, so it can fade while the drop is dragged. */
-  .tabbar__tab[aria-current='page']::before {
-    content: '';
+  /*
+    Active "lens": an element of its own, without text. It fades while the
+    drop is dragged and glides alone to the next tab on a page change; the
+    labels stay in the bar and only cross-fade.
+  */
+  .tabbar__lens {
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -299,7 +308,7 @@ const tabs = navigation.map((item) => ({
       transform 200ms var(--ease-emph);
   }
 
-  .tabbar--compact .tabbar__tab[aria-current='page']::before {
+  .tabbar--compact .tabbar__lens {
     box-shadow:
       inset 0 1px 0 var(--ui-lens-highlight),
       0 2px 10px var(--ui-lens-shadow);
@@ -315,6 +324,27 @@ const tabs = navigation.map((item) => ({
 
   .tabbar__label {
     display: block;
+  }
+
+  /*
+    Every label is as wide as its bold version, so the bar keeps the same
+    layout on every page and the page transition cross-fades labels that
+    sit on top of each other.
+  */
+  .tabbar--full .tabbar__label {
+    display: inline-flex;
+    flex-direction: column;
+  }
+
+  .tabbar--full .tabbar__label::after {
+    content: attr(data-text);
+    content: attr(data-text) / '';
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 500;
+    pointer-events: none;
+    user-select: none;
   }
 
   /* Compact: icons, and a label only for the current page. */
@@ -364,15 +394,15 @@ const tabs = navigation.map((item) => ({
   :global(:root:not([data-theme-reveal]))
     .tabbar-slot:not([data-compact])
     .tabbar--full
-    .tabbar__tab[aria-current='page'],
+    .tabbar__lens,
   :global(:root:not([data-theme-reveal]))
     .tabbar-slot[data-compact][data-hover]
     .tabbar--full
-    .tabbar__tab[aria-current='page'],
+    .tabbar__lens,
   :global(:root:not([data-theme-reveal]))
     .tabbar-slot[data-compact]:not([data-hover])
     .tabbar--compact
-    .tabbar__tab[aria-current='page'] {
+    .tabbar__lens {
     view-transition-name: tab-lens;
   }
 
@@ -422,13 +452,18 @@ const tabs = navigation.map((item) => ({
     opacity: 0;
     transform: translate(var(--pill-x, 0px), -50%);
     transition:
-      transform 120ms ease-out,
-      width 120ms ease-out,
+      transform 160ms var(--ease-emph),
+      width 160ms var(--ease-emph),
       opacity 120ms ease;
   }
 
   .tabbar__pill.is-visible {
     opacity: 1;
+  }
+
+  /* Appearing: in place at once, only the fade runs. */
+  .tabbar__pill.is-placing {
+    transition: opacity 120ms ease;
   }
 
   /* --- Phones ---------------------------------------------------------- */
@@ -594,7 +629,7 @@ const tabs = navigation.map((item) => ({
       transform: scale(1.06);
     }
 
-    .tabbar[data-dragging] .tabbar__tab[aria-current='page']::before {
+    .tabbar[data-dragging] .tabbar__lens {
       opacity: 0;
       transform: scale(0.9);
     }
@@ -605,7 +640,7 @@ const tabs = navigation.map((item) => ({
 
     :global(:root:not([data-theme-reveal]))
       .tabbar--compact:not([data-dragging])
-      .tabbar__tab[aria-current='page'] {
+      .tabbar__lens {
       view-transition-name: tab-lens;
     }
 
@@ -644,7 +679,7 @@ const tabs = navigation.map((item) => ({
     .tabbar__tab,
     .tabbar__pill,
     .tabbar__drop,
-    .tabbar__tab[aria-current='page']::before {
+    .tabbar__lens {
       transition: none;
     }
 
@@ -763,8 +798,16 @@ const tabs = navigation.map((item) => ({
       }
       // Layout offsets: unaffected by the scale of the hand-over.
       const x = list.offsetLeft + tab.offsetLeft
+      // A hidden pill appears in place; it only glides between tabs.
+      const appearing = !pill.classList.contains('is-visible')
+      if (appearing) pill.classList.add('is-placing')
       pill.style.setProperty('--pill-x', `${x}px`)
       pill.style.width = `${tab.offsetWidth}px`
+      if (appearing) {
+        // Apply the new place before the glide comes back.
+        pill.getBoundingClientRect()
+        pill.classList.remove('is-placing')
+      }
       pill.classList.add('is-visible')
     }
 
