@@ -562,8 +562,16 @@
     return Math.round(rect.top)
   }
 
+  /** The tab bar capsule on screen: full or compact on desktop, bottom bar on phones. */
   function tabBarRect() {
-    return doc.querySelector('[data-tabbar]')?.getBoundingClientRect() ?? null
+    for (const bar of doc.querySelectorAll(
+      '[data-tabbar-full], [data-tabbar]',
+    )) {
+      if (win.getComputedStyle(bar).visibility !== 'visible') continue
+      const rect = bar.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) return rect
+    }
+    return null
   }
 
   /** @param {Styleable} element @param {number} index @param {BlockKind} kind */

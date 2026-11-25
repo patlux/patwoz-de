@@ -1,21 +1,27 @@
 ---
 /**
- * GlassTabBar — floating "liquid glass" capsule with the main navigation.
+ * GlassTabBar — main navigation as "liquid glass" capsules.
  *
- * - On mobile it stays fixed above the bottom safe area, without scroll or
- *   hover effects. All six destinations have at least 44 × 44 px targets.
- * - On desktop at scroll 0 it sits flat below the top bar, wider than the
- *   content column, with a label for every tab and no icons or float shadow.
- * - Between 0 and 80 px of scrolling it morphs: icons and the float shadow
- *   grow in, labels collapse (the active one stays), the signature mark fades
- *   in as a home button and the capsule shrinks. From there it sticks 12 px
- *   below the viewport edge.
- * - Hovering the compact capsule expands the labels again; a single hover
- *   pill follows the pointer between tabs.
+ * iOS Safari holds JavaScript, requestAnimationFrame and touch events to
+ * 60 Hz, while scrolling and CSS animations of transform and opacity run on
+ * the compositor at the full 120 Hz. So nothing here runs a script per
+ * frame or animates layout: whatever moves is native scrolling or a
+ * transform/opacity transition between two fixed states.
  *
- * The morph is driven by one custom property (`--tabbar-t`, 0 → 1) that a
- * scroll-driven animation updates; browsers without `animation-timeline`
- * get the same value from a small scroll listener.
+ * Desktop (≥ 640 px)
+ * - The full bar (labels only) sits flat below the top bar and scrolls with
+ *   the page until it sticks 12 px below the viewport edge.
+ * - Once it sticks, it hands over to the compact capsule (signature mark,
+ *   icons, active label) with a cross-fade. An IntersectionObserver flips
+ *   that state once per crossing, not per scroll frame.
+ * - Hovering the compact capsule brings the full bar back, floating.
+ *
+ * Phones (< 640 px)
+ * - The compact bar sits above the bottom safe area; a tap is a plain link.
+ * - On touch screens the bar is also a horizontal scroller, the
+ *   "controller": dragging it moves a glass drop with the finger, with
+ *   native momentum, rubber-banding and snapping to the tabs. The tab links
+ *   stick to the left edge and stay put. Letting go on another tab opens it.
  */
 import Icon from './ui/Icon.astro'
 import LogoSvg from '~/assets/images/patwoz-logo.svg?raw'
@@ -28,10 +34,37 @@ const labels =
   lang === 'de'
     ? { nav: 'Hauptnavigation', home: 'Startseite' }
     : { nav: 'Main navigation', home: 'Home' }
+
+const tabs = navigation.map((item) => ({
+  href: withLocale(lang, item.path),
+  label: item.label[lang],
+  icon: item.icon,
+  active: isActiveNavItem(item, lang, currentPath),
+}))
 ---
 
 <div class="tabbar-slot" data-tabbar-slot>
-  <nav class="tabbar" data-tabbar aria-label={labels.nav}>
+  <nav class="tabbar tabbar--full" aria-label={labels.nav} data-tabbar-full>
+    <ul class="tabbar__list" data-tabbar-list>
+      {
+        tabs.map((tab) => (
+          <li class="tabbar__item">
+            <a
+              href={tab.href}
+              class="tabbar__tab"
+              aria-current={tab.active ? 'page' : undefined}
+              data-tabbar-tab
+            >
+              <span class="tabbar__label">{tab.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <span class="tabbar__pill" data-tabbar-pill aria-hidden="true"></span>
+  </nav>
+
+  <nav class="tabbar tabbar--compact" aria-label={labels.nav} data-tabbar>
     <a
       href={withLocale(lang, '/')}
       class="tabbar__home"
@@ -41,103 +74,98 @@ const labels =
       <span class="tabbar__mark" set:html={LogoSvg} />
       <span class="tabbar__divider" aria-hidden="true"></span>
     </a>
-    <ul class="tabbar__list" data-tabbar-list>
-      {
-        navigation.map((item) => {
-          const active = isActiveNavItem(item, lang, currentPath)
-          return (
-            <li class="tabbar__item">
-              <a
-                href={withLocale(lang, item.path)}
-                class="tabbar__tab"
-                aria-current={active ? 'page' : undefined}
-                aria-label={item.label[lang]}
-                title={item.label[lang]}
-                data-tabbar-tab
+    <div class="tabbar__scroller" data-tabbar-scroller>
+      <div class="tabbar__track">
+        <ul class="tabbar__list" data-tabbar-list>
+          {
+            tabs.map((tab) => (
+              <li
+                class="tabbar__item"
+                data-active={tab.active ? '' : undefined}
               >
-                <Icon name={item.icon} size={16} class="tabbar__icon" />
-                <span class="tabbar__label">{item.label[lang]}</span>
-              </a>
-            </li>
-          )
-        })
-      }
-    </ul>
-    <span class="tabbar__pill" data-tabbar-pill aria-hidden="true"></span>
+                <a
+                  href={tab.href}
+                  class="tabbar__tab"
+                  aria-current={tab.active ? 'page' : undefined}
+                  aria-label={tab.label}
+                  title={tab.label}
+                  data-tabbar-tab
+                >
+                  <Icon name={tab.icon} size={16} class="tabbar__icon" />
+                  <span class="tabbar__label">{tab.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <span class="tabbar__mirror" aria-hidden="true">
+          {
+            tabs.map((tab) => (
+              <span
+                class="tabbar__item tabbar__snap"
+                data-active={tab.active ? '' : undefined}
+              />
+            ))
+          }
+        </span>
+        <span class="tabbar__drop" aria-hidden="true"></span>
+      </div>
+    </div>
   </nav>
 </div>
 
 <style>
-  @property --tabbar-t {
-    syntax: '<number>';
-    inherits: true;
-    initial-value: 0;
-  }
-
-  @keyframes tabbar-progress {
-    from {
-      --tabbar-t: 0;
-    }
-    to {
-      --tabbar-t: 1;
-    }
-  }
-
   /*
     The slot keeps a constant 56 px in the document flow and is the sticky
-    element, so the capsule can change size without moving the content.
+    element. Both capsules share its single grid cell, centred, so either
+    can be wider than the content column.
   */
   .tabbar-slot {
-    --tabbar-t: 0;
+    --ease-emph: cubic-bezier(0.2, 0, 0, 1);
+    --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+    --swap: 280ms;
+    --full-out: 0.94;
+    --compact-out: 1.06;
+
     position: sticky;
     top: 12px;
     z-index: 40;
+    display: grid;
+    justify-items: center;
+    align-items: start;
     height: 56px;
     width: 100%;
     pointer-events: none;
   }
 
-  @supports (animation-timeline: scroll()) {
-    .tabbar-slot {
-      animation: tabbar-progress linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 80px;
-    }
-  }
-
   .tabbar {
-    /* 0 = expanded (scroll 0), 1 = compact (≥ 80 px) */
-    --t: var(--tabbar-t);
-    --expand: calc(1 - var(--t));
-    --ease-spring: cubic-bezier(0.34, 1.15, 0.64, 1);
-    --ease-out: cubic-bezier(0.2, 0, 0, 1);
-
-    pointer-events: auto;
-    position: absolute;
-    top: 0;
-    left: 50%;
+    grid-area: 1 / 1;
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 4px;
-    height: calc(56px - 8px * var(--t));
     max-width: calc(100vw - 24px);
-    padding: 0 calc(9px + 3px * var(--t));
     border-radius: 999px;
     border: 1px solid var(--ui-glass-border);
+    /*
+      Nearly opaque: colourful app icons scroll under the bar and must not
+      show through the labels.
+    */
     background: var(--ui-glass-bg-opaque);
-    /* Flat at the top of the page; the float shadow grows in while it sticks. */
-    box-shadow:
-      inset 0 1px 0 var(--ui-glass-highlight),
-      0 calc(12px * var(--t)) calc(40px * var(--t)) var(--ui-glass-shadow);
-    transform: translateX(-50%);
+    box-shadow: inset 0 1px 0 var(--ui-glass-highlight);
     white-space: nowrap;
-    transition: transform 180ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+    /* Hidden by default; the state rules below show one capsule at a time. */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--swap) var(--ease-emph),
+      transform var(--swap) var(--ease-spring),
+      visibility 0s linear var(--swap);
   }
 
-  /*
-    The glass stays nearly opaque (--ui-glass-bg-opaque): colourful app icons
-    scroll under the bar and must not show through the labels.
-  */
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     .tabbar {
       -webkit-backdrop-filter: blur(24px) saturate(180%);
@@ -145,23 +173,216 @@ const labels =
     }
   }
 
-  /*
-    Fast downward scroll: lift slightly out of the way. The bar stays fully
-    opaque: any transparency would show the unblurred page through the glass.
-  */
-  .tabbar.is-lifted {
-    transform: translate(-50%, -8px);
+  /* The float shadow is a layer of its own, so it fades instead of repainting. */
+  .tabbar::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: 0 12px 40px var(--ui-glass-shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--swap) var(--ease-emph);
   }
 
-  /* Signature mark as home button, only present in the compact state. */
+  /* --- States ---------------------------------------------------------- */
+
+  /* Top of the page: the full bar, flat. */
+  .tabbar--full {
+    height: 56px;
+    padding: 0 9px;
+    transform: scale(var(--full-out));
+  }
+
+  .tabbar--compact {
+    height: 48px;
+    padding: 0 12px;
+    transform: scale(var(--compact-out));
+  }
+
+  .tabbar--compact::after {
+    opacity: 1;
+  }
+
+  .tabbar-slot:not([data-compact]) .tabbar--full,
+  .tabbar-slot[data-compact]:not([data-hover]) .tabbar--compact,
+  .tabbar-slot[data-compact][data-hover] .tabbar--full {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      opacity var(--swap) var(--ease-emph),
+      transform var(--swap) var(--ease-spring),
+      visibility 0s;
+  }
+
+  /* Hovered while stuck: the full bar floats over the page. */
+  .tabbar-slot[data-compact][data-hover] .tabbar--full::after {
+    opacity: 1;
+  }
+
+  /* Restored mid-page: take the right state without a hand-over. */
+  .tabbar-slot[data-instant] .tabbar,
+  .tabbar-slot[data-instant] .tabbar::after {
+    transition: none !important;
+  }
+
+  /* --- Tabs ------------------------------------------------------------ */
+
+  .tabbar__list {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tabbar__tab {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--color-muted);
+    text-decoration: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    transition:
+      color 150ms ease,
+      transform 90ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .tabbar__tab:hover {
+      color: var(--color-foreground);
+    }
+  }
+
+  .tabbar__tab:active {
+    transform: scale(0.96);
+  }
+
+  .tabbar__tab:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  .tabbar__tab[aria-current='page'] {
+    font-weight: 500;
+    color: var(--color-foreground);
+  }
+
+  /* Active "lens": its own layer, so it can fade while the drop is dragged. */
+  .tabbar__tab[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--ui-lens);
+    box-shadow: inset 0 1px 0 var(--ui-lens-highlight);
+    transition:
+      opacity 160ms ease,
+      transform 200ms var(--ease-emph);
+  }
+
+  .tabbar--compact .tabbar__tab[aria-current='page']::before {
+    box-shadow:
+      inset 0 1px 0 var(--ui-lens-highlight),
+      0 2px 10px var(--ui-lens-shadow);
+  }
+
+  .tabbar :global(.tabbar__icon) {
+    flex-shrink: 0;
+  }
+
+  .tabbar__tab[aria-current='page'] :global(.tabbar__icon) {
+    color: var(--color-brand);
+  }
+
+  .tabbar__label {
+    display: block;
+  }
+
+  /* Compact: icons, and a label only for the current page. */
+  .tabbar--compact .tabbar__tab {
+    gap: 0;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .tabbar--compact .tabbar__tab[aria-current='page'] {
+    gap: 7px;
+    padding: 0 14px 0 12px;
+  }
+
+  .tabbar--compact .tabbar__tab:not([aria-current='page']) .tabbar__label {
+    display: none;
+  }
+
+  /* The desktop capsule lays its tabs out directly; the drag parts are for phones. */
+  .tabbar__scroller,
+  .tabbar__track {
+    display: contents;
+  }
+
+  .tabbar__mirror,
+  .tabbar__drop {
+    display: none;
+  }
+
+  /*
+    Own layers for page navigations only: during the theme reveal the bar
+    stays part of the page snapshot, so the circle clips it too. Only the
+    visible capsule carries the names.
+  */
+  :global(:root:not([data-theme-reveal]))
+    .tabbar-slot:not([data-compact])
+    .tabbar--full,
+  :global(:root:not([data-theme-reveal]))
+    .tabbar-slot[data-compact][data-hover]
+    .tabbar--full,
+  :global(:root:not([data-theme-reveal]))
+    .tabbar-slot[data-compact]:not([data-hover])
+    .tabbar--compact {
+    view-transition-name: tab-bar;
+  }
+
+  :global(:root:not([data-theme-reveal]))
+    .tabbar-slot:not([data-compact])
+    .tabbar--full
+    .tabbar__tab[aria-current='page'],
+  :global(:root:not([data-theme-reveal]))
+    .tabbar-slot[data-compact][data-hover]
+    .tabbar--full
+    .tabbar__tab[aria-current='page'],
+  :global(:root:not([data-theme-reveal]))
+    .tabbar-slot[data-compact]:not([data-hover])
+    .tabbar--compact
+    .tabbar__tab[aria-current='page'] {
+    view-transition-name: tab-lens;
+  }
+
+  /* --- Signature mark (compact, desktop) ------------------------------- */
+
   .tabbar__home {
     display: flex;
     align-items: center;
     flex-shrink: 0;
     height: 36px;
-    width: calc(var(--t) * 56px);
-    opacity: var(--t);
-    overflow: hidden;
     color: var(--color-foreground);
     border-radius: 999px;
   }
@@ -188,124 +409,14 @@ const labels =
     background: var(--ui-glass-border);
   }
 
-  .tabbar__list {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
+  /* --- Hover pill (full bar, positioned by script) --------------------- */
 
-  .tabbar__tab {
-    position: relative;
-    display: flex;
-    align-items: center;
-    /* Icon and label share the row only while both are partly visible. */
-    gap: calc(var(--t) * var(--expand) * 4 * 7px);
-    height: calc(38px - 2px * var(--t));
-    padding: 0 calc(10px + 4px * var(--expand));
-    border-radius: 999px;
-    font-size: 13px;
-    line-height: 16px;
-    color: var(--color-muted);
-    text-decoration: none;
-    transition:
-      color 150ms ease,
-      transform 90ms ease-out;
-  }
-
-  .tabbar__tab:hover {
-    color: var(--color-foreground);
-  }
-
-  .tabbar__tab:active {
-    transform: scale(0.96);
-  }
-
-  .tabbar__tab:focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 2px;
-  }
-
-  /* Active "lens" */
-  .tabbar__tab[aria-current='page'] {
-    gap: calc(var(--t) * 7px);
-    padding: 0 14px 0 calc(14px - 2px * var(--t));
-    font-weight: 500;
-    color: var(--color-foreground);
-    background: var(--ui-lens);
-    box-shadow:
-      inset 0 1px 0 var(--ui-lens-highlight),
-      0 calc(2px * var(--t)) calc(10px * var(--t)) var(--ui-lens-shadow);
-  }
-
-  /*
-    Own layers for page navigations only: during the theme reveal the bar
-    stays part of the page snapshot, so the circle clips it too.
-  */
-  :global(:root:not([data-theme-reveal])) .tabbar {
-    view-transition-name: tab-bar;
-  }
-
-  :global(:root:not([data-theme-reveal])) .tabbar__tab[aria-current='page'] {
-    view-transition-name: tab-lens;
-  }
-
-  /*
-    Labels alone at the top of the page; icons take over while it collapses.
-    The icon is rendered by the Icon component, so the selector is global.
-  */
-  .tabbar :global(.tabbar__icon) {
-    flex-shrink: 0;
-    width: calc(var(--t) * 16px);
-    opacity: var(--t);
-  }
-
-  .tabbar__tab[aria-current='page'] .tabbar__icon {
-    color: var(--color-brand);
-  }
-
-  /* Labels collapse with the scroll progress; the active one stays. */
-  .tabbar__label {
-    display: block;
-    max-width: calc(var(--expand) * 160px);
-    opacity: var(--expand);
-    overflow: hidden;
-    transition:
-      max-width 260ms var(--ease-spring),
-      opacity 200ms ease;
-  }
-
-  .tabbar__tab[aria-current='page'] .tabbar__label {
-    max-width: 160px;
-    opacity: 1;
-  }
-
-  /*
-    Hovering the compact capsule expands every label again. The gap follows
-    the icons, which are hidden at the top of the page, so hovering there
-    changes nothing.
-  */
-  .tabbar[data-hover] .tabbar__tab {
-    gap: calc(var(--t) * 7px);
-    padding: 0 14px;
-  }
-
-  .tabbar[data-hover] .tabbar__label {
-    max-width: 160px;
-    opacity: 1;
-  }
-
-  /* One hover pill that glides between tabs (positioned by script). */
   .tabbar__pill {
     position: absolute;
     top: 50%;
     left: 0;
     width: 0;
-    height: calc(38px - 2px * var(--t));
+    height: 38px;
     border-radius: 999px;
     background: var(--ui-hover-pill);
     opacity: 0;
@@ -320,6 +431,8 @@ const labels =
     opacity: 1;
   }
 
+  /* --- Phones ---------------------------------------------------------- */
+
   @media (max-width: 639px) {
     /* Outside the content flow: anchored to the viewport, not the page end. */
     .tabbar-slot {
@@ -329,30 +442,75 @@ const labels =
       left: max(12px, env(safe-area-inset-left, 0px));
       right: max(12px, env(safe-area-inset-right, 0px));
       width: auto;
-      animation: none;
+      justify-items: stretch;
     }
 
-    .tabbar,
-    .tabbar.is-lifted {
-      --t: 1;
-      left: 0;
-      width: 100%;
-      max-width: none;
-      height: 56px;
-      padding: 0 6px;
-      border-color: color-mix(in srgb, var(--ui-foreground) 16%, transparent);
-      transform: none;
-      opacity: 1;
-      transition: none;
-    }
-
-    .tabbar__home {
+    .tabbar--full {
       display: none;
     }
 
-    .tabbar__list {
-      width: 100%;
+    .tabbar--compact,
+    .tabbar-slot[data-compact] .tabbar--compact {
+      height: 56px;
+      max-width: none;
+      padding: 0;
+      border-color: color-mix(in srgb, var(--ui-foreground) 16%, transparent);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+      transition: none;
+    }
+
+    .tabbar__home,
+    .tabbar__pill {
+      display: none;
+    }
+
+    /*
+      The controller: a scroller with a track twice its width (2W). The tab
+      list sticks to the left edge, so it never moves; the drop sits in the
+      middle of the track (W) and moves with the content. The mirror spans
+      the middle half of the track (W/2 to 3W/2) and holds one snap point
+      per tab, in reverse order and with the same widths, so every snap
+      position puts the drop under a tab (see src/utils/tabbar.ts).
+    */
+    .tabbar__scroller {
+      display: block;
+      flex: 1;
+      align-self: stretch;
+      overflow: hidden;
+      border-radius: inherit;
+    }
+
+    .tabbar__track {
+      position: relative;
+      display: block;
+      width: 200%;
+      height: 100%;
+    }
+
+    .tabbar__list,
+    .tabbar__mirror {
+      box-sizing: border-box;
+      width: 50%;
+      height: 100%;
+      padding: 0 6px;
       gap: 0;
+    }
+
+    .tabbar__list {
+      position: sticky;
+      left: 0;
+    }
+
+    .tabbar__mirror {
+      position: absolute;
+      top: 0;
+      left: 25%;
+      display: flex;
+      flex-direction: row-reverse;
+      pointer-events: none;
     }
 
     .tabbar__item {
@@ -362,13 +520,16 @@ const labels =
       justify-content: center;
     }
 
-    .tabbar__item:has([aria-current='page']) {
+    .tabbar__item[data-active] {
       flex: 0 1 120px;
     }
 
+    .tabbar__snap {
+      scroll-snap-align: center;
+    }
+
     .tabbar__tab,
-    .tabbar[data-hover] .tabbar__tab {
-      justify-content: center;
+    .tabbar--compact .tabbar__tab {
       width: 100%;
       min-width: 44px;
       height: 44px;
@@ -376,66 +537,114 @@ const labels =
       padding: 0;
     }
 
-    .tabbar__tab[aria-current='page'] {
+    .tabbar__tab[aria-current='page'],
+    .tabbar--compact .tabbar__tab[aria-current='page'] {
       gap: 6px;
       padding: 0 12px;
     }
 
     .tabbar :global(.tabbar__icon) {
-      flex-shrink: 0;
       width: 18px;
       height: 18px;
     }
 
-    .tabbar__tab[aria-current='page'] :global(.tabbar__icon) {
-      color: var(--color-brand);
-    }
-
-    .tabbar__label,
-    .tabbar[data-hover] .tabbar__label {
-      min-width: 0;
-      max-width: 0;
-      opacity: 0;
-      text-overflow: ellipsis;
-      transition: none;
-    }
-
     .tabbar__tab[aria-current='page'] .tabbar__label {
+      min-width: 0;
       max-width: 72px;
-      opacity: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .tabbar__pill {
+    /* Touch screens: dragging the bar scrolls the track (set by script). */
+    .tabbar[data-drag-ready] .tabbar__scroller {
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .tabbar[data-drag-ready] .tabbar__scroller::-webkit-scrollbar {
       display: none;
+    }
+
+    .tabbar__drop {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: block;
+      width: 64px;
+      height: 44px;
+      margin: -22px 0 0 -32px;
+      border-radius: 999px;
+      background: var(--ui-lens);
+      box-shadow:
+        inset 0 1px 0 var(--ui-lens-highlight),
+        0 4px 14px var(--ui-lens-shadow);
+      opacity: 0;
+      transform: scale(0.85);
+      transition:
+        opacity 160ms ease,
+        transform 240ms var(--ease-spring);
+    }
+
+    /* Dragging: the drop lifts off, the resting lens steps back. */
+    .tabbar[data-dragging] .tabbar__drop {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    .tabbar[data-dragging] .tabbar__tab[aria-current='page']::before {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    :global(:root:not([data-theme-reveal])) .tabbar--compact {
+      view-transition-name: tab-bar;
+    }
+
+    :global(:root:not([data-theme-reveal]))
+      .tabbar--compact:not([data-dragging])
+      .tabbar__tab[aria-current='page'] {
+      view-transition-name: tab-lens;
+    }
+
+    /* The drop carries the lens into the next page. */
+    :global(:root:not([data-theme-reveal]))
+      .tabbar--compact[data-dragging]
+      .tabbar__drop {
+      view-transition-name: tab-lens;
     }
   }
 
   /* Keep touch targets intact when there is no room for a useful label. */
   @media (max-width: 359px) {
-    .tabbar__item:has([aria-current='page']) {
+    .tabbar__item[data-active] {
       flex: 1;
     }
 
-    .tabbar__tab[aria-current='page'] {
+    .tabbar__tab[aria-current='page'],
+    .tabbar--compact .tabbar__tab[aria-current='page'] {
       gap: 0;
       padding: 0;
     }
 
     .tabbar__tab[aria-current='page'] .tabbar__label {
-      max-width: 0;
-      opacity: 0;
+      display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .tabbar-slot {
-      animation-timing-function: step-end;
+      --swap: 120ms;
+      --full-out: 1;
+      --compact-out: 1;
     }
 
-    .tabbar,
     .tabbar__tab,
-    .tabbar__label,
-    .tabbar__pill {
+    .tabbar__pill,
+    .tabbar__drop,
+    .tabbar__tab[aria-current='page']::before {
       transition: none;
     }
 
@@ -446,146 +655,316 @@ const labels =
     .tabbar__tab:active {
       transform: none;
     }
+
+    .tabbar[data-dragging] .tabbar__drop {
+      transform: none;
+    }
   }
 </style>
 
 <script>
-  const COLLAPSE_DISTANCE = 80
+  import { dropOffset, nearestSlot, type TabSlot } from '~/utils/tabbar'
+
+  /** Sticky top (12 px) plus a little tolerance for sub-pixel scrolling. */
+  const STICK_LINE = 14
   const LEAVE_DELAY = 300
-  const LIFT_VELOCITY = 1.2 // px per ms
+  /** A drag that opened a tab gives up if the page never changes. */
+  const LEAVE_TIMEOUT = 8000
+  const hasScrollEnd = 'onscrollend' in window
 
-  function initTabBar() {
-    const slot = document.querySelector<HTMLElement>('[data-tabbar-slot]')
-    const bar = slot?.querySelector<HTMLElement>('[data-tabbar]')
-    const list = bar?.querySelector<HTMLElement>('[data-tabbar-list]')
-    const pill = bar?.querySelector<HTMLElement>('[data-tabbar-pill]')
-    if (!slot || !bar || !list || !pill) return
-    if (bar.dataset.tabbarReady === 'true') return
-    bar.dataset.tabbarReady = 'true'
+  function setFlag(element: HTMLElement, name: string, on: boolean) {
+    if (on) element.dataset[name] = ''
+    else delete element.dataset[name]
+  }
 
-    const reduceMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
-    const scrollDriven = CSS.supports('animation-timeline: scroll()')
-    const desktop = window.matchMedia('(min-width: 640px)')
+  function hasFlag(element: HTMLElement, name: string) {
+    return element.dataset[name] !== undefined
+  }
 
-    // --- Scroll progress fallback + lift on fast downward scrolling -------
-    let lastY = window.scrollY
-    let lastTime = performance.now()
-    let frame = 0
+  /**
+   * Desktop: compact once the bar sticks. The observer reports crossings of
+   * the sticky line only, so scrolling itself runs no script.
+   */
+  function initCompact(slot: HTMLElement, desktop: MediaQueryList) {
+    let initial = true
 
-    const update = () => {
-      frame = 0
-      const y = window.scrollY
-      const now = performance.now()
-      const dy = y - lastY
-      const dt = Math.max(now - lastTime, 1)
-
-      if (!desktop.matches) {
-        bar.classList.remove('is-lifted')
-        delete bar.dataset.hover
-        pill.classList.remove('is-visible')
-        lastY = y
-        lastTime = now
+    const apply = (stuck: boolean) => {
+      const compact = desktop.matches && stuck
+      if (!compact) delete slot.dataset.hover
+      if (compact === hasFlag(slot, 'compact')) {
+        initial = false
         return
       }
-
-      if (!scrollDriven) {
-        const progress = Math.min(Math.max(y / COLLAPSE_DISTANCE, 0), 1)
-        slot.style.setProperty(
-          '--tabbar-t',
-          String(reduceMotion ? Math.round(progress) : progress),
-        )
+      if (!initial) {
+        setFlag(slot, 'compact', compact)
+        return
       }
-
-      if (dy > 0 && dy / dt > LIFT_VELOCITY && y > COLLAPSE_DISTANCE * 2) {
-        bar.classList.add('is-lifted')
-      } else if (dy < 0) {
-        bar.classList.remove('is-lifted')
-      }
-
-      lastY = y
-      lastTime = now
+      initial = false
+      slot.dataset.instant = ''
+      setFlag(slot, 'compact', compact)
+      // Apply the state before the transitions come back.
+      slot.getBoundingClientRect()
+      delete slot.dataset.instant
     }
 
-    const onScroll = () => {
-      if (!desktop.matches || frame) return
-      frame = window.requestAnimationFrame(update)
-    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1]
+        if (entry) apply(entry.boundingClientRect.top < STICK_LINE)
+      },
+      { rootMargin: `-${STICK_LINE}px 0px 0px 0px`, threshold: 0.99 },
+    )
+    observer.observe(slot)
 
-    window.addEventListener('scroll', onScroll, { passive: true })
-    desktop.addEventListener('change', update)
-    update()
+    desktop.addEventListener('change', () => {
+      apply(slot.getBoundingClientRect().top < STICK_LINE)
+    })
+  }
 
-    // --- Hover: expand the compact capsule, collapse after a short delay ---
+  /** Desktop: hovering the compact capsule brings back the full bar. */
+  function initHover(
+    slot: HTMLElement,
+    full: HTMLElement,
+    compact: HTMLElement,
+    desktop: MediaQueryList,
+  ) {
     let leaveTimer = 0
 
-    if (!reduceMotion) {
-      bar.addEventListener('pointerenter', (event) => {
-        if (!desktop.matches || event.pointerType === 'touch') return
-        window.clearTimeout(leaveTimer)
-        bar.dataset.hover = 'true'
-      })
-      bar.addEventListener('pointerleave', () => {
-        window.clearTimeout(leaveTimer)
-        leaveTimer = window.setTimeout(() => {
-          delete bar.dataset.hover
-        }, LEAVE_DELAY)
-      })
+    compact.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch' || !desktop.matches) return
+      window.clearTimeout(leaveTimer)
+      if (hasFlag(slot, 'compact')) slot.dataset.hover = ''
+    })
+    full.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'touch') window.clearTimeout(leaveTimer)
+    })
+
+    const leave = () => {
+      window.clearTimeout(leaveTimer)
+      leaveTimer = window.setTimeout(() => {
+        delete slot.dataset.hover
+      }, LEAVE_DELAY)
     }
+    compact.addEventListener('pointerleave', leave)
+    full.addEventListener('pointerleave', leave)
+  }
 
-    // --- Hover pill following the pointer between tabs --------------------
-    const tabs = Array.from(
-      list.querySelectorAll<HTMLAnchorElement>('[data-tabbar-tab]'),
-    )
+  /** Full bar: one hover pill that glides between the tabs. */
+  function initPill(full: HTMLElement, desktop: MediaQueryList) {
+    const list = full.querySelector<HTMLElement>('[data-tabbar-list]')
+    const pill = full.querySelector<HTMLElement>('[data-tabbar-pill]')
+    if (!list || !pill) return
 
-    const movePill = (tab: HTMLElement) => {
+    const hide = () => pill.classList.remove('is-visible')
+    const show = (tab: HTMLElement) => {
       if (!desktop.matches || tab.getAttribute('aria-current') === 'page') {
-        pill.classList.remove('is-visible')
+        hide()
         return
       }
-      const barRect = bar.getBoundingClientRect()
-      const rect = tab.getBoundingClientRect()
-      pill.style.setProperty('--pill-x', `${rect.left - barRect.left - 1}px`)
-      pill.style.width = `${rect.width}px`
+      // Layout offsets: unaffected by the scale of the hand-over.
+      const x = list.offsetLeft + tab.offsetLeft
+      pill.style.setProperty('--pill-x', `${x}px`)
+      pill.style.width = `${tab.offsetWidth}px`
       pill.classList.add('is-visible')
     }
 
-    tabs.forEach((tab) => {
-      tab.addEventListener('pointerenter', () => movePill(tab))
-      tab.addEventListener('focus', () => movePill(tab))
+    list.querySelectorAll<HTMLElement>('[data-tabbar-tab]').forEach((tab) => {
+      tab.addEventListener('pointerenter', () => show(tab))
+      tab.addEventListener('focus', () => show(tab))
     })
-    list.addEventListener('pointerleave', () => {
-      pill.classList.remove('is-visible')
-    })
+    list.addEventListener('pointerleave', hide)
     list.addEventListener('focusout', (event) => {
       const next = event.relatedTarget
-      if (!(next instanceof Node) || !list.contains(next)) {
-        pill.classList.remove('is-visible')
-      }
+      if (!(next instanceof Node) || !list.contains(next)) hide()
     })
+  }
 
-    // --- Arrow keys move focus between tabs ------------------------------
+  /** Arrow keys move the focus between the tabs of one capsule. */
+  function initKeys(nav: HTMLElement) {
+    const list = nav.querySelector<HTMLElement>('[data-tabbar-list]')
+    if (!list) return
+    const tabs = Array.from(
+      list.querySelectorAll<HTMLAnchorElement>('[data-tabbar-tab]'),
+    )
     list.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
       const index = tabs.findIndex((tab) => tab === document.activeElement)
       if (index === -1) return
       event.preventDefault()
       const step = event.key === 'ArrowRight' ? 1 : -1
-      const next = tabs[(index + step + tabs.length) % tabs.length]
-      next?.focus()
+      tabs[(index + step + tabs.length) % tabs.length]?.focus()
+    })
+  }
+
+  /**
+   * Phones with touch: the bar is the drag controller. Only state changes
+   * run here (touch down, first scroll, settle); the drop itself moves with
+   * the native scroll on the compositor.
+   */
+  function initDrag(bar: HTMLElement) {
+    const scroller = bar.querySelector<HTMLElement>('[data-tabbar-scroller]')
+    const list = bar.querySelector<HTMLElement>('[data-tabbar-list]')
+    if (!scroller || !list) return
+
+    const items = Array.from(list.children).filter(
+      (child): child is HTMLElement => child instanceof HTMLElement,
+    )
+    const links = items.map((item) =>
+      item.querySelector<HTMLAnchorElement>('[data-tabbar-tab]'),
+    )
+    const active = links.findIndex(
+      (link) => link?.getAttribute('aria-current') === 'page',
+    )
+    // Pages outside the tab bar have no lens to drag.
+    if (active === -1) return
+
+    const touchScreen = window.matchMedia(
+      '(max-width: 639px) and (hover: none) and (pointer: coarse)',
+    )
+
+    let touching = false
+    let dragging = false
+    let leaving = false
+    let ignoreLeft: number | null = null
+    let settleTimer = 0
+
+    /** Tab positions relative to the scroller, where the list sticks. */
+    const slots = (): TabSlot[] => {
+      const origin = list.getBoundingClientRect().left
+      return items.map((item) => {
+        const rect = item.getBoundingClientRect()
+        return { left: rect.left - origin, width: rect.width }
+      })
+    }
+
+    /** Puts the (hidden) drop under a tab without animation. */
+    const jumpTo = (index: number) => {
+      const slot = slots()[index]
+      if (!slot) return
+      const left = dropOffset(scroller.clientWidth, slot)
+      if (Math.abs(scroller.scrollLeft - left) < 0.5) return
+      ignoreLeft = left
+      scroller.scrollLeft = left
+    }
+
+    const rest = () => {
+      dragging = false
+      setFlag(bar, 'dragging', false)
+      jumpTo(active)
+    }
+
+    const settle = () => {
+      window.clearTimeout(settleTimer)
+      if (!dragging || touching || leaving) return
+      const index = nearestSlot(
+        scroller.clientWidth,
+        slots(),
+        scroller.scrollLeft,
+      )
+      const link = links[index]
+      if (index !== active && link) {
+        // The drop stays on the new tab until the next page takes over.
+        leaving = true
+        link.click()
+        window.setTimeout(() => {
+          if (!leaving) return
+          leaving = false
+          rest()
+        }, LEAVE_TIMEOUT)
+        return
+      }
+      rest()
+    }
+
+    // Safety net when the end of the scroll is not reported.
+    const settleLater = () => {
+      window.clearTimeout(settleTimer)
+      settleTimer = window.setTimeout(settle, hasScrollEnd ? 1200 : 320)
+    }
+
+    scroller.addEventListener(
+      'touchstart',
+      (event) => {
+        if (leaving || !touchScreen.matches) return
+        touching = true
+        window.clearTimeout(settleTimer)
+        // Caught during momentum: keep dragging from where the drop is.
+        if (dragging) return
+        // The drop starts under the finger, like the system tab bar.
+        const item =
+          event.target instanceof Element
+            ? event.target.closest('.tabbar__item')
+            : null
+        const index = item instanceof HTMLElement ? items.indexOf(item) : -1
+        if (index !== -1) jumpTo(index)
+      },
+      { passive: true },
+    )
+
+    const release = () => {
+      if (!touching) return
+      touching = false
+      if (dragging) settleLater()
+      else jumpTo(active)
+    }
+    scroller.addEventListener('touchend', release, { passive: true })
+    scroller.addEventListener('touchcancel', release, { passive: true })
+
+    scroller.addEventListener(
+      'scroll',
+      () => {
+        if (ignoreLeft !== null) {
+          if (Math.abs(scroller.scrollLeft - ignoreLeft) < 1) return
+          ignoreLeft = null
+        }
+        if (!dragging) {
+          if (!touching) return
+          dragging = true
+          setFlag(bar, 'dragging', true)
+        }
+        if (!touching) settleLater()
+      },
+      { passive: true },
+    )
+    scroller.addEventListener('scrollend', () => {
+      ignoreLeft = null
+      settle()
     })
 
-    document.addEventListener(
-      'astro:before-swap',
-      () => {
-        window.removeEventListener('scroll', onScroll)
-        desktop.removeEventListener('change', update)
-        window.cancelAnimationFrame(frame)
-        window.clearTimeout(leaveTimer)
-      },
-      { once: true },
-    )
+    const sync = () => {
+      setFlag(bar, 'dragReady', touchScreen.matches)
+      if (touchScreen.matches && !dragging && !touching) jumpTo(active)
+    }
+    touchScreen.addEventListener('change', sync)
+    new ResizeObserver(() => {
+      if (!dragging && !touching && !leaving) jumpTo(active)
+    }).observe(scroller)
+    sync()
+
+    // Back from the back/forward cache after leaving through a drag.
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      leaving = false
+      touching = false
+      rest()
+    })
+  }
+
+  function initTabBar() {
+    const slot = document.querySelector<HTMLElement>('[data-tabbar-slot]')
+    const full = slot?.querySelector<HTMLElement>('[data-tabbar-full]')
+    const compact = slot?.querySelector<HTMLElement>('[data-tabbar]')
+    if (!slot || !full || !compact) return
+    if (slot.dataset.tabbarReady === 'true') return
+    slot.dataset.tabbarReady = 'true'
+
+    const desktop = window.matchMedia('(min-width: 640px)')
+    initCompact(slot, desktop)
+    initHover(slot, full, compact, desktop)
+    initPill(full, desktop)
+    initKeys(full)
+    initKeys(compact)
+    initDrag(compact)
   }
 
   initTabBar()
