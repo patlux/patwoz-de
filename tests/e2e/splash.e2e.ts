@@ -46,3 +46,38 @@ test('splash signature lands on the resting header mark', async ({ page }) => {
   expect(Math.abs(landing.left - header.x)).toBeLessThan(1)
   expect(Math.abs(landing.top - header.y)).toBeLessThan(1)
 })
+
+// A transform animation that keeps filling makes the page column the
+// containing block of the fixed bottom bar: Safari then shows the bar at the
+// end of the page instead of above the bottom edge of the screen.
+test('the bottom tab bar floats again once the intro is over', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/de')
+  await page.locator('head').evaluate((head) => {
+    const style = document.createElement('style')
+    style.textContent = 'astro-dev-toolbar { display: none !important; }'
+    head.append(style)
+  })
+
+  await expect(page.locator('html')).toHaveClass(/intro-done/)
+  const column = page.locator('[data-site-column]')
+  await expect
+    .poll(() => column.evaluate((element) => element.getAnimations().length))
+    .toBe(0)
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-tabbar-slot]')
+        .evaluate((element) => element.getAnimations().length),
+    )
+    .toBe(0)
+  await expect(column).toHaveCSS('transform', 'none')
+
+  const bar = await page.locator('[data-tabbar]').boundingBox()
+  if (!bar) throw new Error('Bottom tab bar is not visible')
+  // 12 px above the bottom edge of the viewport, not at the end of the page.
+  expect(bar.y + bar.height).toBeCloseTo(844 - 12, 0)
+})

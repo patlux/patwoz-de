@@ -196,13 +196,31 @@ import LogoSvg from '~/assets/images/patwoz-logo.svg?raw'
       splash-dot-out 0.12s ease-in var(--splash-hand-delay) forwards;
   }
 
-  /* The page waits under the overlay and rises during the hand-over. */
+  /*
+    The page waits under the overlay and rises during the hand-over.
+    Backwards, not forwards: a transform animation that keeps filling makes
+    the column the containing block of the fixed bottom tab bar, and Safari
+    then shows the bar at the end of the page. The end state is the plain
+    style anyway.
+  */
   html:not(.animation-done):not(.reduce-motion):not(.intro-skip)
     body.has-intro
     [data-site-column] {
-    opacity: 0;
     animation: splash-page var(--splash-page) cubic-bezier(0.22, 1, 0.36, 1)
-      var(--splash-hand-delay) forwards;
+      var(--splash-hand-delay) backwards;
+  }
+
+  /*
+    While the column rises, the fixed bottom bar sits at its end, out of
+    sight. It fades in above the bottom edge once the column has settled.
+  */
+  @media (max-width: 639px) {
+    html:not(.animation-done):not(.reduce-motion):not(.intro-skip)
+      body.has-intro
+      [data-tabbar-slot] {
+      animation: splash-bar 0.2s ease-out
+        calc(var(--splash-hand-delay) + var(--splash-page)) backwards;
+    }
   }
 
   /* The header mark stays hidden until the signature has arrived. */
@@ -284,6 +302,12 @@ import LogoSvg from '~/assets/images/patwoz-logo.svg?raw'
   @keyframes splash-bg {
     to {
       background: transparent;
+    }
+  }
+
+  @keyframes splash-bar {
+    from {
+      opacity: 0;
     }
   }
 
