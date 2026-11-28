@@ -154,6 +154,11 @@ The OAuth credentials stay in the ignored `.wrangler-auth/` directory. Other
 projects can use different Wrangler accounts without affecting this deployment.
 Use `bun run cloudflare:logout` to remove only this repository's login.
 
+For non-interactive deploys, provide a scoped `Cloudflare Pages:Edit` token in
+`CLOUDFLARE_API_TOKEN`. When `CLOUDFLARE_API_TOKEN` is set, preflight skips
+`wrangler whoami` (which scoped Pages tokens cannot call) and verifies the
+pinned account and `patwoz-dev` project directly via `wrangler pages project list`.
+
 ### Deployment order and smoke test
 
 1. Deploy the Worker and secret/bindings first. Do not deploy from this repository

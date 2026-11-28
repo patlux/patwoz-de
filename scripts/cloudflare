@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-WRANGLER="$ROOT_DIR/node_modules/.bin/wrangler"
+WRANGLER="${WRANGLER_BIN:-$ROOT_DIR/node_modules/.bin/wrangler}"
 ACCOUNT_ID="7bdba1aca3b17ad758a3a03a5ae7f823"
 PROJECT_NAME="patwoz-dev"
 
@@ -25,16 +25,22 @@ run_wrangler() {
 preflight() {
   local identity projects
 
-  if ! identity=$(CI=1 run_wrangler whoami --account "$ACCOUNT_ID" 2>&1); then
-    printf 'Cloudflare authentication for patwoz.dev is unavailable or invalid.\n' >&2
-    printf 'Run: bun run cloudflare:login\n\n' >&2
-    printf '%s\n' "$identity" >&2
-    exit 1
+  if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+    if ! identity=$(CI=1 run_wrangler whoami --account "$ACCOUNT_ID" 2>&1); then
+      printf 'Cloudflare authentication for patwoz.dev is unavailable or invalid.\n' >&2
+      printf 'Run: bun run cloudflare:login\n\n' >&2
+      printf '%s\n' "$identity" >&2
+      exit 1
+    fi
   fi
 
   if ! projects=$(CI=1 run_wrangler pages project list 2>&1); then
     printf 'Could not list Cloudflare Pages projects in account %s.\n' "$ACCOUNT_ID" >&2
-    printf 'Run: bun run cloudflare:login\n\n' >&2
+    if [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+      printf 'Check CLOUDFLARE_API_TOKEN (requires Cloudflare Pages:Edit for account %s).\n\n' "$ACCOUNT_ID" >&2
+    else
+      printf 'Run: bun run cloudflare:login\n\n' >&2
+    fi
     printf '%s\n' "$projects" >&2
     exit 1
   fi
